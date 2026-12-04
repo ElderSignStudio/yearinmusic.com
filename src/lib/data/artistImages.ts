@@ -24,6 +24,7 @@ const artistImages: Record<string, string> = {
 	haken: '/artists/haken.webp',
 	insomnium: '/artists/insomnium.webp',
 	leprous: '/artists/leprous.webp',
+	'peter-gabriel': '/artists/peter-gabriel.webp',
 	'seventh-wonder': '/artists/seventh-wonder.webp',
 	'steven-wilson': '/artists/steven-wilson.webp'
 };

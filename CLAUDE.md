@@ -417,6 +417,15 @@ Publishing a new year includes running the generator and committing its output
 (`static/social/{year}.jpg`, `static/social/{year}-square.jpg`, the two `stats` cards and
 `src/lib/data/socialCards.json`).
 
+Card URLs in the metadata carry a content version: `/social/{name}.jpg?v={hash}`, where the
+hash is the first 10 hex characters of the SHA-256 of the image bytes, recorded per card in
+`socialCards.json` by the generator. A re-rendered card gets a new URL and an unchanged card
+keeps its URL, so link-preview crawlers that re-read a page fetch the current image; nothing
+is ever bumped by hand. Only image URLs are versioned: page URLs, canonical and `og:url` stay
+clean (share `/2026`, never `/2026?v=…`), and there is one public edition per year.
+`npm test` fails when a card on disk no longer matches the manifest. This cannot make
+WhatsApp drop a preview it has already cached for a page URL.
+
 ---
 
 # Motion

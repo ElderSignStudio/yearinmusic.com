@@ -65,13 +65,17 @@ The source of truth for each year is a RateYourMusic list page saved from the br
    ```
 
 9. Publish the year: create `src/lib/data/years/<year>.ts` that calls `createYear(generated, overrides, editorial)` with the accent, the Brazilian Portuguese intro and any other editorial values (see `2025.ts`), then add it to `src/lib/data/years/index.ts`. The newest registered year becomes `/`. If the list is a Top N plus unranked extras, name those extras in `bonusSlugs` (see `2024.ts`); they are rendered after the ranking without a number, and the remaining albums must form a contiguous 1..N list that matches the list title.
-10. Generate the social-preview cards: a 1200×1200 square (`og:image`, which WhatsApp shows as a ~95px thumbnail, so it carries only the year) and a 1200×630 landscape (`twitter:image`). The script reads the published data, so run it after step 9; it renders the year's pair from its hero collage and always refreshes the cross-year `/stats` pair:
+10. Generate the social-preview cards: a 1200×1200 square (`og:image`, which WhatsApp renders as a large square card) and a 1200×630 landscape (`twitter:image`), both carrying the same editorial content. The script reads the published data, so run it after step 9; it renders the year's pair from its hero collage and always refreshes the cross-year `/stats` pair:
 
     ```sh
     npm run generate:social -- 2025   # one year; no argument renders every year
     ```
 
+    Special-edition covers tile the hero collages of the years they span, and only the full run (no argument) renders them, so run it whenever a spanned year's collage changes. Unaffected cards come out byte-identical.
+
     Commit `static/social/` and `src/lib/data/socialCards.json` together: page metadata only references cards listed in that manifest, and falls back to the #1 artwork otherwise.
+
+    The manifest maps each card to a short hash of its bytes, and the metadata uses it as a cache-buster: `og:image` is `https://yearinmusic.com/social/2026-square.jpg?v=<hash>`. When a correction re-renders a card, its image URL changes on its own, so preview crawlers that re-read the page fetch the new card; unchanged cards keep their URLs. There is no version number to bump, and the URLs you share (`https://yearinmusic.com/2026`, `?lang=pt-BR`) never carry one. `npm test` fails if a card was edited without re-running the generator. WhatsApp also caches each page URL's preview on its own schedule, which no image URL can override.
 
 **Composition.** `src/lib/data/years/compose.ts` turns the three inputs (generated JSON, manual links, editorial config) into the `YearData` the page renders. Exact manual links win per service; empty ones fall back to the generated search links. Components never see import-specific fields.
 

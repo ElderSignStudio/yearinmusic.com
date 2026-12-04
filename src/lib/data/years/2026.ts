@@ -15,7 +15,7 @@ export const year2026 = createYear(generated as ImportedYearData, overrides2026,
 	intro: {
 		'pt-BR': [
 			'Bem-vindo ao meu Top 20 dos melhores álbuns lançados em 2026!',
-			'Avaliei 131 álbuns lançados em 2026, menos do que em 2025 (quando avaliei 157 álbuns).'
+			'Avaliei 138 álbuns lançados em 2026, menos do que em 2025 (quando avaliei 157 álbuns).'
 		]
 	},
 	// As written in the 2026 text; the same as the stated 2025 total, which takes precedence.

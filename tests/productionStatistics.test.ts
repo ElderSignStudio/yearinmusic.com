@@ -5,33 +5,26 @@
  */
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { createServer, createServerModuleRunner, type ViteDevServer } from 'vite';
 import type { YearData } from '../src/lib/types/year.ts';
+import { siteModules, type SiteModules } from './siteModules.ts';
 
 type YearsModule = typeof import('../src/lib/data/years/index.ts');
 type StatisticsModule = typeof import('../src/lib/data/years/statistics.ts');
 type AcrossYearsModule = typeof import('../src/lib/data/years/acrossYears.ts');
 
-let server: ViteDevServer;
+let site: SiteModules;
 let years: YearsModule;
 let statistics: StatisticsModule;
 let acrossYears: AcrossYearsModule;
 
 before(async () => {
-	server = await createServer({
-		root: new URL('..', import.meta.url).pathname,
-		configFile: false,
-		logLevel: 'error',
-		server: { middlewareMode: true, hmr: false, watch: null },
-		optimizeDeps: { noDiscovery: true, include: [] }
-	});
-	const runner = createServerModuleRunner(server.environments.ssr, { hmr: false });
-	years = (await runner.import('/src/lib/data/years/index.ts')) as YearsModule;
-	statistics = (await runner.import('/src/lib/data/years/statistics.ts')) as StatisticsModule;
-	acrossYears = (await runner.import('/src/lib/data/years/acrossYears.ts')) as AcrossYearsModule;
+	site = await siteModules();
+	years = await site.load<YearsModule>('/src/lib/data/years/index.ts');
+	statistics = await site.load<StatisticsModule>('/src/lib/data/years/statistics.ts');
+	acrossYears = await site.load<AcrossYearsModule>('/src/lib/data/years/acrossYears.ts');
 });
 
-after(() => server?.close());
+after(() => site?.close());
 
 const bucketTotal = (data: YearData) => data.ratingDistribution.reduce((s, b) => s + b.count, 0);
 const countAtLeast = (data: YearData, rating: number) =>
@@ -52,14 +45,14 @@ test('2022 keeps its stated 107 and its buckets summing to 108', () => {
 	assert.equal(bucketTotal(data), 108);
 });
 
-test('2026 is unchanged: stated total and bucket sum are both 131', () => {
+test('2026 agrees: stated total and bucket sum are both 138', () => {
 	const data = years.getYear(2026)!;
-	assert.equal(data.totalAlbumsRated, 131);
-	assert.equal(bucketTotal(data), 131);
+	assert.equal(data.totalAlbumsRated, 138);
+	assert.equal(bucketTotal(data), 138);
 	const stats = statistics.getYearStatistics(data);
-	assert.deepEqual(stats.greatOrBetter, { count: 40, share: 40 / 131 });
-	assert.deepEqual(stats.amazing, { count: 2, share: 2 / 131 });
-	assert.equal(stats.delta, 131 - 157);
+	assert.deepEqual(stats.greatOrBetter, { count: 43, share: 43 / 138 });
+	assert.deepEqual(stats.amazing, { count: 2, share: 2 / 138 });
+	assert.equal(stats.delta, 138 - 157);
 });
 
 test('cross-year shares use the sum of the stated totals', () => {

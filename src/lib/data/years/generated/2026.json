@@ -4,9 +4,9 @@
 	"rymListUrl": "https://rateyourmusic.com/list/Flict/top-20-best-albums-of-2026/",
 	"introEn": [
 		"Welcome to my top 20 best albums released in 2026!",
-		"I rated 131 albums released in 2026, less than in 2025 (I rated 157 albums released that year)."
+		"I rated 138 albums released in 2026, less than in 2025 (I rated 157 albums released that year)."
 	],
-	"totalAlbumsRated": 131,
+	"totalAlbumsRated": 138,
 	"ratingDistribution": [
 		{
 			"rating": 5,
@@ -16,27 +16,27 @@
 		{
 			"rating": 4.5,
 			"labelEn": "Amazing",
-			"count": 6
+			"count": 8
 		},
 		{
 			"rating": 4,
 			"labelEn": "Great",
-			"count": 32
+			"count": 33
 		},
 		{
 			"rating": 3.5,
 			"labelEn": "Good",
-			"count": 44
+			"count": 46
 		},
 		{
 			"rating": 3,
 			"labelEn": "Above Average",
-			"count": 31
+			"count": 32
 		},
 		{
 			"rating": 2.5,
 			"labelEn": "Nothing Special",
-			"count": 14
+			"count": 15
 		},
 		{
 			"rating": 2,
@@ -79,13 +79,14 @@
 			"album": "Inferno",
 			"releaseYear": 2026,
 			"rymUrl": "https://rateyourmusic.com/release/album/boards-of-canada/inferno/",
-			"primaryGenres": ["Downtempo", "Hauntology", "IDM"],
+			"primaryGenres": ["Downtempo", "Hauntology"],
 			"secondaryGenres": [
 				"Ambient",
 				"Progressive Electronic",
 				"Neo-Psychedelia",
 				"Synthwave",
-				"Hauntology"
+				"Hauntology",
+				"IDM"
 			],
 			"descriptors": ["cryptic", "ominous", "vocal chops", "atmospheric", "sampling"],
 			"spotifyUrl": "https://open.spotify.com/search/Boards%20of%20Canada%20Inferno",
@@ -119,13 +120,7 @@
 			"rymUrl": "https://rateyourmusic.com/release/album/iapetus/the-mother-void/",
 			"primaryGenres": ["Progressive Metal", "Melodic Death Metal"],
 			"secondaryGenres": ["Atmospheric Black Metal"],
-			"descriptors": [
-				"energetic",
-				"blast beats",
-				"female vocalist",
-				"existential",
-				"concept album"
-			],
+			"descriptors": ["energetic", "space", "melodic", "progressive", "female vocalist"],
 			"spotifyUrl": "https://open.spotify.com/search/Iapetus%20The%20Mother%20Void",
 			"appleMusicUrl": "https://music.apple.com/search?term=Iapetus%20The%20Mother%20Void",
 			"streamingLinksAreSearchFallbacks": true,
@@ -134,6 +129,38 @@
 		},
 		{
 			"rank": 5,
+			"slug": "peter-gabriel-o-i",
+			"artist": "Peter Gabriel",
+			"album": "o\\i",
+			"releaseYear": 2026,
+			"rymUrl": "https://rateyourmusic.com/release/album/peter-gabriel/oi/",
+			"primaryGenres": ["Art Pop", "Art Rock", "Progressive Pop"],
+			"secondaryGenres": ["Downtempo", "Funk Rock"],
+			"descriptors": ["technology", "futuristic", "meditative", "lush", "introspective"],
+			"spotifyUrl": "https://open.spotify.com/search/Peter%20Gabriel%20o%5Ci",
+			"appleMusicUrl": "https://music.apple.com/search?term=Peter%20Gabriel%20o%5Ci",
+			"streamingLinksAreSearchFallbacks": true,
+			"artworkSource": "//cdn.sonemic.net/i/150/w/83cb5c8d5b5992c62c3b74e2a1ae4bf6/15103309",
+			"artwork": "/artwork/2026/peter-gabriel-o-i.webp"
+		},
+		{
+			"rank": 6,
+			"slug": "thy-catafalque-xiii-sarga-erdo",
+			"artist": "Thy Catafalque",
+			"album": "XIII: Sárga erdő",
+			"releaseYear": 2026,
+			"rymUrl": "https://rateyourmusic.com/release/album/thy-catafalque/xiii-sarga-erdo/",
+			"primaryGenres": ["Progressive Metal", "Avant-Garde Metal"],
+			"secondaryGenres": ["Hungarian Folk Music", "Folk Metal", "Black Metal"],
+			"descriptors": ["male vocalist", "ethereal", "melodic", "progressive", "heavy"],
+			"spotifyUrl": "https://open.spotify.com/search/Thy%20Catafalque%20XIII%3A%20S%C3%A1rga%20erd%C5%91",
+			"appleMusicUrl": "https://music.apple.com/search?term=Thy%20Catafalque%20XIII%3A%20S%C3%A1rga%20erd%C5%91",
+			"streamingLinksAreSearchFallbacks": true,
+			"artworkSource": "//cdn.sonemic.net/i/150/w/c5dbc4b3940ede218fc3f32e7ed07330/15251992",
+			"artwork": "/artwork/2026/thy-catafalque-xiii-sarga-erdo.webp"
+		},
+		{
+			"rank": 7,
 			"slug": "steven-wilson-requiem-for-a-village",
 			"artist": "Steven Wilson",
 			"album": "Requiem for a Village",
@@ -149,7 +176,7 @@
 			"artwork": "/artwork/2026/steven-wilson-requiem-for-a-village.webp"
 		},
 		{
-			"rank": 6,
+			"rank": 8,
 			"slug": "einar-solberg-vox-occulta",
 			"artist": "Einar Solberg",
 			"album": "Vox occulta",
@@ -170,7 +197,7 @@
 			"artwork": "/artwork/2026/einar-solberg-vox-occulta.webp"
 		},
 		{
-			"rank": 7,
+			"rank": 9,
 			"slug": "fabiano-do-nascimento-vila",
 			"artist": "Fabiano do Nascimento",
 			"album": "Vila",
@@ -186,7 +213,7 @@
 			"artwork": "/artwork/2026/fabiano-do-nascimento-vila.webp"
 		},
 		{
-			"rank": 8,
+			"rank": 10,
 			"slug": "my-new-band-believe-my-new-band-believe",
 			"artist": "My New Band Believe",
 			"album": "My New Band Believe",
@@ -202,7 +229,7 @@
 			"artwork": "/artwork/2026/my-new-band-believe-my-new-band-believe.webp"
 		},
 		{
-			"rank": 9,
+			"rank": 11,
 			"slug": "gladenfold-soulbound",
 			"artist": "Gladenfold",
 			"album": "Soulbound",
@@ -218,7 +245,7 @@
 			"artwork": "/artwork/2026/gladenfold-soulbound.webp"
 		},
 		{
-			"rank": 10,
+			"rank": 12,
 			"slug": "gloryhammer-space-1993-wrath-of-kor-virliath",
 			"artist": "Gloryhammer",
 			"album": "Space 1993: Wrath of Kor-Virliath",
@@ -234,7 +261,7 @@
 			"artwork": "/artwork/2026/gloryhammer-space-1993-wrath-of-kor-virliath.webp"
 		},
 		{
-			"rank": 11,
+			"rank": 13,
 			"slug": "insomnium-netherworlds",
 			"artist": "Insomnium",
 			"album": "Netherworlds",
@@ -250,15 +277,15 @@
 			"artwork": "/artwork/2026/insomnium-netherworlds.webp"
 		},
 		{
-			"rank": 12,
+			"rank": 14,
 			"slug": "triosphere-oceans-above-stars-below",
 			"artist": "Triosphere",
 			"album": "Oceans Above, Stars Below",
 			"releaseYear": 2026,
 			"rymUrl": "https://rateyourmusic.com/release/album/triosphere/oceans-above-stars-below/",
 			"primaryGenres": ["Power Metal", "Progressive Metal"],
-			"secondaryGenres": [],
-			"descriptors": ["technical", "melodic", "energetic", "female vocalist", "heavy"],
+			"secondaryGenres": ["Symphonic Metal"],
+			"descriptors": ["energetic", "melodic", "technical", "female vocalist", "passionate"],
 			"spotifyUrl": "https://open.spotify.com/search/Triosphere%20Oceans%20Above%2C%20Stars%20Below",
 			"appleMusicUrl": "https://music.apple.com/search?term=Triosphere%20Oceans%20Above%2C%20Stars%20Below",
 			"streamingLinksAreSearchFallbacks": true,
@@ -266,7 +293,7 @@
 			"artwork": "/artwork/2026/triosphere-oceans-above-stars-below.webp"
 		},
 		{
-			"rank": 13,
+			"rank": 15,
 			"slug": "devin-townsend-the-moth",
 			"artist": "Devin Townsend",
 			"album": "The Moth",
@@ -288,7 +315,7 @@
 			"artwork": "/artwork/2026/devin-townsend-the-moth.webp"
 		},
 		{
-			"rank": 14,
+			"rank": 16,
 			"slug": "ozric-tentacles-harmonic-mind",
 			"artist": "Ozric Tentacles",
 			"album": "Harmonic Mind",
@@ -304,7 +331,7 @@
 			"artwork": "/artwork/2026/ozric-tentacles-harmonic-mind.webp"
 		},
 		{
-			"rank": 15,
+			"rank": 17,
 			"slug": "the-lemon-twigs-look-for-your-mind",
 			"artist": "The Lemon Twigs",
 			"album": "Look for Your Mind!",
@@ -316,11 +343,11 @@
 			"spotifyUrl": "https://open.spotify.com/search/The%20Lemon%20Twigs%20Look%20for%20Your%20Mind!",
 			"appleMusicUrl": "https://music.apple.com/search?term=The%20Lemon%20Twigs%20Look%20for%20Your%20Mind!",
 			"streamingLinksAreSearchFallbacks": true,
-			"artworkSource": "//cdn.sonemic.net/i/150/w/1b44a6a6a25e5184a1e349d2e3519a5f/14377490",
+			"artworkSource": "./Top 20 Best Albums of 2026 - Rate Your Music_files/14377490",
 			"artwork": "/artwork/2026/the-lemon-twigs-look-for-your-mind.webp"
 		},
 		{
-			"rank": 16,
+			"rank": 18,
 			"slug": "chelsea-wolfe-the-dark",
 			"artist": "Chelsea Wolfe",
 			"album": "The Dark",
@@ -336,14 +363,21 @@
 			"artwork": "/artwork/2026/chelsea-wolfe-the-dark.webp"
 		},
 		{
-			"rank": 17,
+			"rank": 19,
 			"slug": "marina-herlop-dja-dja",
 			"artist": "Marina Herlop",
 			"album": "Dja Dja",
 			"releaseYear": 2026,
 			"rymUrl": "https://rateyourmusic.com/release/album/marina-herlop/dja-dja/",
 			"primaryGenres": ["Avant-Folk", "Electronic"],
-			"secondaryGenres": ["Choral", "Glitch Pop", "Post-Minimalism", "IDM", "Folktronica"],
+			"secondaryGenres": [
+				"Choral",
+				"Glitch Pop",
+				"Folktronica",
+				"Post-Minimalism",
+				"IDM",
+				"Cinematic Classical"
+			],
 			"descriptors": ["female vocalist", "avant-garde", "hypnotic", "ethereal", "ritualistic"],
 			"spotifyUrl": "https://open.spotify.com/search/Marina%20Herlop%20Dja%20Dja",
 			"appleMusicUrl": "https://music.apple.com/search?term=Marina%20Herlop%20Dja%20Dja",
@@ -352,7 +386,7 @@
 			"artwork": "/artwork/2026/marina-herlop-dja-dja.webp"
 		},
 		{
-			"rank": 18,
+			"rank": 20,
 			"slug": "phoebe-bridgers-lost-weekend",
 			"artist": "Phoebe Bridgers",
 			"album": "Lost Weekend",
@@ -366,44 +400,6 @@
 			"streamingLinksAreSearchFallbacks": true,
 			"artworkSource": "./Top 20 Best Albums of 2026 - Rate Your Music_files/14754553",
 			"artwork": "/artwork/2026/phoebe-bridgers-lost-weekend.webp"
-		},
-		{
-			"rank": 19,
-			"slug": "parius-alchestronomy",
-			"artist": "Parius",
-			"album": "Alchestronomy",
-			"releaseYear": 2026,
-			"rymUrl": "https://rateyourmusic.com/release/album/parius/alchestronomy/",
-			"primaryGenres": ["Progressive Metal"],
-			"secondaryGenres": ["Rock Opera", "Death Metal", "Progressive Rock"],
-			"descriptors": [],
-			"spotifyUrl": "https://open.spotify.com/search/Parius%20Alchestronomy",
-			"appleMusicUrl": "https://music.apple.com/search?term=Parius%20Alchestronomy",
-			"streamingLinksAreSearchFallbacks": true,
-			"artworkSource": "./Top 20 Best Albums of 2026 - Rate Your Music_files/15007391",
-			"artwork": "/artwork/2026/parius-alchestronomy.webp"
-		},
-		{
-			"rank": 20,
-			"slug": "hana-stretton-tiarn",
-			"artist": "Hana Stretton",
-			"album": "Tiarn",
-			"releaseYear": 2026,
-			"rymUrl": "https://rateyourmusic.com/release/album/hana-stretton/tiarn/",
-			"primaryGenres": ["Ambient", "Contemporary Folk"],
-			"secondaryGenres": [
-				"Field Recording",
-				"Psychedelic Folk",
-				"Chamber Folk",
-				"New Age",
-				"Nature Recordings"
-			],
-			"descriptors": ["soothing", "atmospheric", "peaceful", "female vocalist", "pastoral"],
-			"spotifyUrl": "https://open.spotify.com/search/Hana%20Stretton%20Tiarn",
-			"appleMusicUrl": "https://music.apple.com/search?term=Hana%20Stretton%20Tiarn",
-			"streamingLinksAreSearchFallbacks": true,
-			"artworkSource": "./Top 20 Best Albums of 2026 - Rate Your Music_files/14732790",
-			"artwork": "/artwork/2026/hana-stretton-tiarn.webp"
 		}
 	],
 	"importMeta": {
