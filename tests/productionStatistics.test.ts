@@ -5,33 +5,26 @@
  */
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { createServer, createServerModuleRunner, type ViteDevServer } from 'vite';
 import type { YearData } from '../src/lib/types/year.ts';
+import { siteModules, type SiteModules } from './siteModules.ts';
 
 type YearsModule = typeof import('../src/lib/data/years/index.ts');
 type StatisticsModule = typeof import('../src/lib/data/years/statistics.ts');
 type AcrossYearsModule = typeof import('../src/lib/data/years/acrossYears.ts');
 
-let server: ViteDevServer;
+let site: SiteModules;
 let years: YearsModule;
 let statistics: StatisticsModule;
 let acrossYears: AcrossYearsModule;
 
 before(async () => {
-	server = await createServer({
-		root: new URL('..', import.meta.url).pathname,
-		configFile: false,
-		logLevel: 'error',
-		server: { middlewareMode: true, hmr: false, watch: null },
-		optimizeDeps: { noDiscovery: true, include: [] }
-	});
-	const runner = createServerModuleRunner(server.environments.ssr, { hmr: false });
-	years = (await runner.import('/src/lib/data/years/index.ts')) as YearsModule;
-	statistics = (await runner.import('/src/lib/data/years/statistics.ts')) as StatisticsModule;
-	acrossYears = (await runner.import('/src/lib/data/years/acrossYears.ts')) as AcrossYearsModule;
+	site = await siteModules();
+	years = await site.load<YearsModule>('/src/lib/data/years/index.ts');
+	statistics = await site.load<StatisticsModule>('/src/lib/data/years/statistics.ts');
+	acrossYears = await site.load<AcrossYearsModule>('/src/lib/data/years/acrossYears.ts');
 });
 
-after(() => server?.close());
+after(() => site?.close());
 
 const bucketTotal = (data: YearData) => data.ratingDistribution.reduce((s, b) => s + b.count, 0);
 const countAtLeast = (data: YearData, rating: number) =>

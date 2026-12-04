@@ -36,14 +36,14 @@ export const overrides2026: ManualYearOverrides = {
 
 	// 05 — Peter Gabriel — o\i
 	'peter-gabriel-o-i': {
-		spotifyUrl: '',
-		appleMusicUrl: ''
+		spotifyUrl: 'https://open.spotify.com/album/47lBD3RMqUENfes7oqNFed',
+		appleMusicUrl: 'https://music.apple.com/gb/album/o-i/6818148729'
 	},
 
 	// 06 — Thy Catafalque — XIII: Sárga erdő
 	'thy-catafalque-xiii-sarga-erdo': {
-		spotifyUrl: '',
-		appleMusicUrl: ''
+		spotifyUrl: 'https://open.spotify.com/album/7xcuUTuXqVLUwDItIW8J8p',
+		appleMusicUrl: 'https://music.apple.com/gb/album/xiii-s%C3%A1rga-erd%C5%91/6798033431'
 	},
 
 	// 07 — Steven Wilson — Requiem for a Village

@@ -1,9 +1,11 @@
 /**
  * npm run generate:social [-- <year>]
  *
- * Renders the social-preview cards and records which exist in
- * src/lib/data/socialCards.json, so page metadata only ever points at a card that
- * was actually generated:
+ * Renders the social-preview cards and records each one, with a short hash of its
+ * bytes, in src/lib/data/socialCards.json. Page metadata only ever points at a card
+ * that was actually generated, as `/social/{name}.jpg?v={hash}`: the URL changes when
+ * the image does, so link-preview crawlers and caches fetch the new card instead of
+ * reusing an old copy, and stays put when it does not. Page URLs never change.
  *   static/social/{year}-square.jpg  1200×1200 og:image — WhatsApp previews it small in
  *                                    the composer but renders the sent message as a
  *                                    large square card, so it carries the full editorial
@@ -24,13 +26,14 @@
  * ./fonts are registered through a generated fontconfig file and Pango is switched
  * to its fontconfig backend before Sharp loads. Output is deterministic.
  */
-import { access, mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { OverlayOptions } from 'sharp';
 import prettier from 'prettier';
 import type { YearData } from '../../src/lib/types/year.ts';
 import type { AcrossYearsStatistics } from '../../src/lib/data/years/acrossYears.ts';
 import type { SpecialEdition } from '../../src/lib/types/specialEdition.ts';
+import { contentVersion } from '../lib/contentVersion.ts';
 import { projectRoot } from '../lib/generated.ts';
 
 const WIDTH = 1200;
@@ -628,14 +631,12 @@ async function renderSpecialEdition(
 // ---------------------------------------------------------------------------
 // Manifest
 
-async function exists(file: string): Promise<boolean> {
-	return access(file).then(
-		() => true,
-		() => false
-	);
-}
-
-/** Records every card present on disk, so metadata never points at a missing image. */
+/**
+ * Records every card present on disk with the content version of its bytes, so metadata
+ * never points at a missing image and a card's URL (`?v=<version>`) changes exactly when
+ * the card does. Rewritten on every run, single-year runs included, from the files as
+ * they are on disk.
+ */
 async function writeManifest(
 	years: readonly YearData[],
 	editions: readonly SpecialEdition[]
@@ -645,11 +646,13 @@ async function writeManifest(
 		...editions.map((e) => e.slug),
 		'stats'
 	].flatMap((name) => [name, `${name}-square`]);
-	const present: string[] = [];
+	const versions: Record<string, string> = {};
 	for (const name of names) {
-		if (await exists(path.join(OUTPUT_DIR, `${name}.jpg`))) present.push(name);
+		const file = `${name}.jpg`;
+		const bytes = await readFile(path.join(OUTPUT_DIR, file)).catch(() => undefined);
+		if (bytes) versions[file] = contentVersion(bytes);
 	}
-	const json = JSON.stringify(present, null, '\t') + '\n';
+	const json = JSON.stringify(versions, null, '\t') + '\n';
 	const config = (await prettier.resolveConfig(MANIFEST)) ?? {};
 	await writeFile(MANIFEST, await prettier.format(json, { ...config, filepath: MANIFEST }), 'utf8');
 	return path.relative(projectRoot, MANIFEST);

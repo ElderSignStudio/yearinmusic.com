@@ -41,12 +41,18 @@ export interface PageMeta {
 	author: string;
 }
 
+/** Card file name → hash of its contents, written by the generator (`npm run generate:social`). */
+const socialCardVersions: Readonly<Record<string, string>> = socialCards;
+
 /**
- * Path of a generated 1200×630 card, or undefined when it has not been generated.
- * `socialCards.json` is written by the generator, so metadata never points at a missing file.
+ * Path of a generated card (`2026`, `2026-square`, …) with its content version, e.g.
+ * `/social/2026-square.jpg?v=3f9a1c07be`, or undefined when it has not been generated.
+ * The version changes exactly when the image does, so crawlers that re-read the page
+ * fetch a re-rendered card instead of a cached copy; page URLs are never versioned.
  */
 export function socialCardPath(name: string): string | undefined {
-	return socialCards.includes(name) ? `/social/${name}.jpg` : undefined;
+	const version = socialCardVersions[`${name}.jpg`];
+	return version ? `/social/${name}.jpg?v=${version}` : undefined;
 }
 
 type SocialImage = Pick<PageMeta, 'image' | 'imageWidth' | 'imageHeight' | 'twitterImage'>;

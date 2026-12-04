@@ -75,6 +75,8 @@ The source of truth for each year is a RateYourMusic list page saved from the br
 
     Commit `static/social/` and `src/lib/data/socialCards.json` together: page metadata only references cards listed in that manifest, and falls back to the #1 artwork otherwise.
 
+    The manifest maps each card to a short hash of its bytes, and the metadata uses it as a cache-buster: `og:image` is `https://yearinmusic.com/social/2026-square.jpg?v=<hash>`. When a correction re-renders a card, its image URL changes on its own, so preview crawlers that re-read the page fetch the new card; unchanged cards keep their URLs. There is no version number to bump, and the URLs you share (`https://yearinmusic.com/2026`, `?lang=pt-BR`) never carry one. `npm test` fails if a card was edited without re-running the generator. WhatsApp also caches each page URL's preview on its own schedule, which no image URL can override.
+
 **Composition.** `src/lib/data/years/compose.ts` turns the three inputs (generated JSON, manual links, editorial config) into the `YearData` the page renders. Exact manual links win per service; empty ones fall back to the generated search links. Components never see import-specific fields.
 
 **Generated vs hand-authored.** `src/lib/data/years/generated/<year>.json`, `static/artwork/<year>/`, `static/social/` and `src/lib/data/socialCards.json` are written by the scripts and tracked in Git; re-running the scripts is safe and deterministic. `src/lib/data/years/manual/<year>.ts` is written by hand and never touched by any script; for a new year, copy the structure of an existing file and register it in `manual/index.ts`. Hand-authored presentation data such as `src/lib/data/years/<year>.ts` is likewise never regenerated.
