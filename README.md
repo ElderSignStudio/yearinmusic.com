@@ -11,6 +11,8 @@ npm run preview  # serve ./build (restart after rebuilding)
 npm run check    # svelte-check
 npm run lint     # prettier + eslint
 npm test         # node:test regression tests (tests/), e.g. the statistics denominator rule
+npm run lookup:album -- "<artist>" "<album>"   # research an album for Late Discoveries (read-only)
+npm run add:late-discovery -- --artist … --album … --year …   # add it (see below)
 npm run format
 ```
 
@@ -24,7 +26,7 @@ Each year chooses its own accent via `theme.accent`; everything else comes from 
 
 ## Structure
 
-- `src/routes/` — `/` (newest year) and `/[year=year]`, both rendering `YearPage`.
+- `src/routes/` — `/` (newest year) and `/[year=year]`, both rendering `YearPage`; `/stats`, `/late-discoveries` and special editions (`/[edition=edition]`).
 - `src/lib/components/` — hero, intro, stats, ranking (winner / featured / list), playlist, archive, chrome.
 - `src/lib/i18n/` — `locale.svelte.ts` (locale state, `?lang` parsing, localized links, localStorage) and `translations.ts` (UI strings). Precedence: URL `?lang` › saved preference › English. Metadata/Open Graph stays English even for `?lang=pt-BR` links.
 - `src/lib/data/years/` — one file per year plus the registry.
@@ -86,6 +88,29 @@ The source of truth for each year is a RateYourMusic list page saved from the br
 **Artwork.** The enricher copies or downloads each cover, checks its real dimensions, and stores one normalized WebP per album at `static/artwork/<year>/<artist-album>.webp`, recording the public path in the album's `artwork` field; the site never depends on RYM image URLs. Sources are tried in order: a hand-supplied file, the CDN reference captured from the saved page, then the thumbnail the browser saved. RYM's CDN only serves each rendition under its own hash, so a saved page yields 150px covers at best. Images are never enlarged, cropped, filtered or recolored; non-square covers are kept as-is and flagged.
 
 **Saved RYM pages can contain your logged-in session (tokens, account details, inline scripts).** The whole `imports/` folder is git-ignored for that reason. Do not commit those files or share them unnecessarily.
+
+## Late discoveries
+
+Albums from a published year that Dan found after publishing that year's list. They never enter a ranking: each appears in a "Late discoveries" section on its release year's page and on `/late-discoveries`, most recently added first, and counts only in the collection statistics on `/stats` (repeat artists and genres, switchable with "Include late discoveries"). Ratings, yearly totals, Top 5 counts and winners always reflect the original lists.
+
+Everything comes from one file, `src/lib/data/lateDiscoveries.json`; covers sit with the year's artwork at `static/artwork/<year>/<artist-album>.webp`. The section, the header link and the stats switch appear with the first entry.
+
+```sh
+# 1. Research (writes nothing): original release year, RYM page, Apple Music page, cover URL,
+#    Spotify/Bandcamp links, and whether the album is already on the site
+npm run lookup:album -- "All Traps on Earth" "A Drop of Light"
+
+# 2. Add. Only --artist, --album, --year and a cover are required; leave out what is unknown.
+npm run add:late-discovery -- --artist "…" --album "…" --year 2018 \
+  --genres "Genre A, Genre B" --rym <url> --spotify <url|none> --apple <url|none> \
+  --bandcamp <url> --artwork <file|url> \
+  --discovered 2026 --comment-en "…" --comment-pt "…"   # only when Dan gave them
+
+# 3. Check
+npm test && npm run lint && npm run check && npm run build
+```
+
+`--dry-run` validates without writing. The add script refuses an album that is already ranked, a bonus album or an earlier discovery, and a release year without a published edition. RateYourMusic cannot be read by a script, so RYM genres (and an RYM page MusicBrainz does not link) are looked up by hand; without them the genre line is omitted and the artwork links to an RYM search. Never guess a discovery year or write a comment on Dan's behalf. To correct an entry, edit the JSON; to remove one, delete its record and cover. The full editorial rules are in `CLAUDE.md`.
 
 ## Notes
 

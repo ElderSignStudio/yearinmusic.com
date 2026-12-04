@@ -142,6 +142,21 @@ const ptBR = {
 	soundTitle: 'O som dos anos',
 	soundLede: (albums: number) => `Gêneros principais dos ${albums} álbuns ranqueados.`,
 	albumsCount: (n: number) => (n === 1 ? '1 álbum' : `${n} álbuns`),
+	collectionKicker: 'A coleção',
+	rankedAlbumsLabel: 'Álbuns ranqueados',
+	collectionCountedLabel: 'Álbuns contados',
+	includeLateDiscoveries: 'Incluir descobertas tardias',
+	collectionNote:
+		'Quando incluídas, as descobertas tardias contam para os artistas e os gêneros abaixo. Álbuns avaliados, notas, totais de cada ano, presenças no Top 5 e vencedores sempre refletem as listas originais.',
+	lateByReleaseYear: 'Por ano de lançamento',
+	includingLate: (n: number) =>
+		n === 1 ? 'inclui 1 descoberta tardia' : `inclui ${n} descobertas tardias`,
+	soundLedeCombined: (total: number, ranked: number, late: number) =>
+		`Gêneros principais de ${total} álbuns: ${ranked} ranqueados e ${late === 1 ? '1 descoberta tardia' : `${late} descobertas tardias`}.`,
+	topGenreCombinedCopy: (genre: string, albums: number) =>
+		`${genre} apareceu em ${albums} álbuns, contando as descobertas tardias, mais do que qualquer outro gênero principal.`,
+	topGenreCombinedTieCopy: (genres: string, albums: number) =>
+		`${genres} empataram como os gêneros principais mais frequentes, em ${albums} álbuns cada, contando as descobertas tardias.`,
 	winnersKicker: 'O nº 1 de cada ano',
 	winnersTitle: 'Os vencedores',
 	openYear: (year: number) => `Abrir ${year}`,
@@ -173,7 +188,32 @@ const ptBR = {
 	exploreCollection: 'Explorar a coleção',
 	latestYear: 'Ano mais recente',
 	playlistEmbedTitleNamed: (name: string) => `Playlist no Spotify: ${name}`,
-	specialCoverAlt: (range: string, title: string) => `Capa da edição especial ${range}: ${title}`
+	specialCoverAlt: (range: string, title: string) => `Capa da edição especial ${range}: ${title}`,
+	lateLink: 'Descobertas tardias',
+	lateKicker: 'Depois da lista',
+	lateTitle: 'Descobertas tardias',
+	/** Title-case variant for the document title and social previews. */
+	lateMetaTitle: 'Descobertas Tardias',
+	lateYearIntro:
+		'Grandes álbuns deste ano que só descobri depois de publicar minha lista original. O ano acabou, mas as descobertas continuaram.',
+	lateListLabel: 'Descobertas tardias',
+	allLateDiscoveries: 'Todas as descobertas tardias',
+	discoveredIn: (year: number) => `Descoberto em ${year}`,
+	lateTagline: 'As listas estão congeladas no tempo. As descobertas nunca param.',
+	/** The second sentence of the tagline, alone, for the share cards. */
+	lateCardLine: 'As descobertas nunca param',
+	lateExplainer:
+		'Cada ranking anual continua exatamente como foi publicado. Estes são grandes álbuns que só descobri depois, guardados no ano em que foram lançados. Eles não têm posição no ranking e nunca alteram as listas originais.',
+	lateDescription:
+		'Grandes álbuns que só descobri depois de publicar a lista de cada ano. As listas estão congeladas no tempo. As descobertas nunca param.',
+	lateCount: (n: number) => (n === 1 ? '1 descoberta tardia' : `${n} descobertas tardias`),
+	lateCollectionKicker: 'As descobertas',
+	filterReleaseYear: 'Ano de lançamento',
+	filterDiscoveredYear: 'Ano da descoberta',
+	filterAll: 'Todos',
+	lateEmpty: 'Nenhuma descoberta tardia por enquanto.',
+	lateNoMatch: 'Nenhuma descoberta tardia com esses filtros.',
+	clearFilters: 'Limpar filtros'
 };
 
 type Dictionary = typeof ptBR;
@@ -255,6 +295,20 @@ const en: Dictionary = {
 	soundTitle: 'The sound of the years',
 	soundLede: (albums) => `Primary genres across the ${albums} ranked albums.`,
 	albumsCount: (n) => (n === 1 ? '1 album' : `${n} albums`),
+	collectionKicker: 'The collection',
+	rankedAlbumsLabel: 'Ranked albums',
+	collectionCountedLabel: 'Albums counted',
+	includeLateDiscoveries: 'Include late discoveries',
+	collectionNote:
+		'When included, late discoveries count toward the artists and genres below. Albums rated, ratings, yearly totals, Top 5 counts and winners always reflect the original lists.',
+	lateByReleaseYear: 'By release year',
+	includingLate: (n) => (n === 1 ? 'incl. 1 late discovery' : `incl. ${n} late discoveries`),
+	soundLedeCombined: (total, ranked, late) =>
+		`Primary genres across ${total} albums: ${ranked} ranked and ${late === 1 ? '1 late discovery' : `${late} late discoveries`}.`,
+	topGenreCombinedCopy: (genre, albums) =>
+		`${genre} appeared on ${albums} albums, late discoveries included, more than any other primary genre.`,
+	topGenreCombinedTieCopy: (genres, albums) =>
+		`${genres} tied as the most frequent primary genres, on ${albums} albums each, late discoveries included.`,
 	winnersKicker: "Every year's #1",
 	winnersTitle: 'The winners',
 	openYear: (year) => `Open ${year}`,
@@ -285,7 +339,30 @@ const en: Dictionary = {
 	exploreCollection: 'Explore the collection',
 	latestYear: 'Latest year',
 	playlistEmbedTitleNamed: (name) => `Spotify playlist: ${name}`,
-	specialCoverAlt: (range, title) => `Cover of the ${range} special edition: ${title}`
+	specialCoverAlt: (range, title) => `Cover of the ${range} special edition: ${title}`,
+	lateLink: 'Late discoveries',
+	lateKicker: 'After the list',
+	lateTitle: 'Late discoveries',
+	lateMetaTitle: 'Late Discoveries',
+	lateYearIntro:
+		"Great albums from this year that I only discovered after publishing my original list. The year ended, but the discoveries didn't.",
+	lateListLabel: 'Late discoveries',
+	allLateDiscoveries: 'All late discoveries',
+	discoveredIn: (year) => `Discovered in ${year}`,
+	lateTagline: 'The lists are frozen in time. The discoveries never stop.',
+	lateCardLine: 'The discoveries never stop',
+	lateExplainer:
+		'Each yearly ranking stays exactly as it was published. These are great albums I only discovered afterwards, filed under the year they were released. They carry no rank and never change the original lists.',
+	lateDescription:
+		"Great albums I only discovered after publishing each year's list. The lists are frozen in time. The discoveries never stop.",
+	lateCount: (n) => (n === 1 ? '1 late discovery' : `${n} late discoveries`),
+	lateCollectionKicker: 'The discoveries',
+	filterReleaseYear: 'Release year',
+	filterDiscoveredYear: 'Year discovered',
+	filterAll: 'All',
+	lateEmpty: 'No late discoveries yet.',
+	lateNoMatch: 'No late discoveries match these filters.',
+	clearFilters: 'Clear filters'
 };
 
 export const translations: Record<Locale, Dictionary> = { 'pt-BR': ptBR, en };

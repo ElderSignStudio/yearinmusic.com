@@ -1,8 +1,10 @@
 /**
  * Loads the site's own modules exactly as the site sees them (through Vite, like
- * scripts/generate-social), so tests run against the real published data.
+ * scripts/generate-social), so scripts and tests work on the real published data: the
+ * composed years with their manual overrides, not the raw generated files.
  */
 import { createServer, createServerModuleRunner } from 'vite';
+import { projectRoot } from './generated.ts';
 
 export interface SiteModules {
 	load<T>(path: string): Promise<T>;
@@ -11,7 +13,7 @@ export interface SiteModules {
 
 export async function siteModules(): Promise<SiteModules> {
 	const server = await createServer({
-		root: new URL('..', import.meta.url).pathname,
+		root: projectRoot,
 		configFile: false,
 		logLevel: 'error',
 		server: { middlewareMode: true, hmr: false, watch: null },

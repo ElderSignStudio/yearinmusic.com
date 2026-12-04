@@ -12,9 +12,24 @@
 	import GenreBars from './GenreBars.svelte';
 	import Winners from './Winners.svelte';
 	import Callout from './Callout.svelte';
+	import Collection from './Collection.svelte';
 
-	let { stats }: { stats: AcrossYearsStatistics } = $props();
+	interface Props {
+		/** The statistics of the original lists alone. */
+		stats: AcrossYearsStatistics;
+		/** The same with the late discoveries counted in the collection, when there are any. */
+		withLateDiscoveries?: AcrossYearsStatistics;
+	}
+
+	let { stats, withLateDiscoveries }: Props = $props();
 	const t = $derived(locale.t);
+
+	// Artists and genres describe the album collection, so they may count the late
+	// discoveries (the default). Everything else on the page is about listening and ranking
+	// and always reads from the original lists (`stats`).
+	let includeLate = $state(true);
+	const collection = $derived(includeLate && withLateDiscoveries ? withLateDiscoveries : stats);
+	const countsLate = $derived(collection.lateDiscoveryCount > 0);
 
 	const listened = $derived(
 		stats.perYear.map((y) => ({
@@ -44,8 +59,8 @@
 		}))
 	);
 	// Enough to show real repetition without listing every pair.
-	const recurring = $derived(stats.recurringArtists.slice(0, 12));
-	const genres = $derived(stats.genres.slice(0, 12));
+	const recurring = $derived(collection.recurringArtists.slice(0, 12));
+	const genres = $derived(collection.genres.slice(0, 12));
 
 	// Callout copy: facts from the helper, sentences from the locale templates.
 	const h = $derived(stats.highlights);
@@ -68,12 +83,27 @@
 	);
 	// Every year sharing one rate would make "high and low" meaningless; skip it then.
 	const showHighLow = $derived(h.strongest.share !== h.toughest.share);
-	const topGenreCopy = $derived(
-		h.topGenre &&
-			(h.topGenre.tied
-				? t.topGenreTieCopy(t.joinList(h.topGenre.items.map((g) => g.genre)), h.topGenre.albums)
-				: t.topGenreCopy(h.topGenre.items[0].genre, h.topGenre.albums))
+	const soundLede = $derived(
+		countsLate
+			? t.soundLedeCombined(
+					collection.collectionAlbumCount,
+					collection.rankedAlbumCount,
+					collection.lateDiscoveryCount
+				)
+			: t.soundLede(collection.rankedAlbumCount)
 	);
+	const topGenre = $derived(collection.highlights.topGenre);
+	const topGenreCopy = $derived.by(() => {
+		if (!topGenre) return undefined;
+		const names = t.joinList(topGenre.items.map((g) => g.genre));
+		if (countsLate)
+			return topGenre.tied
+				? t.topGenreCombinedTieCopy(names, topGenre.albums)
+				: t.topGenreCombinedCopy(names, topGenre.albums);
+		return topGenre.tied
+			? t.topGenreTieCopy(names, topGenre.albums)
+			: t.topGenreCopy(names, topGenre.albums);
+	});
 </script>
 
 <section class="relative isolate overflow-hidden">
@@ -136,6 +166,12 @@
 	</div>
 </Section>
 
+{#if withLateDiscoveries}
+	<Section id="collection" kicker={t.collectionKicker} srTitle={t.collectionKicker}>
+		<Collection stats={withLateDiscoveries} bind:included={includeLate} />
+	</Section>
+{/if}
+
 {#if recurring.length}
 	<Section id="artists" kicker={t.artistsKicker} title={t.recurringTitle}>
 		<p class="mt-4 text-lg text-ink-muted">{t.recurringLede}</p>
@@ -146,7 +182,7 @@
 {/if}
 
 <Section id="genres" kicker={t.genresKicker} title={t.soundTitle}>
-	<p class="mt-4 text-lg text-ink-muted">{t.soundLede(stats.rankedAlbumCount)}</p>
+	<p class="mt-4 text-lg text-ink-muted">{soundLede}</p>
 	<div class="mt-8 max-w-[52rem]">
 		<GenreBars {genres} />
 	</div>

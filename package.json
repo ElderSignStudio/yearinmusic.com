@@ -18,7 +18,9 @@
 		"check:overrides": "node --no-warnings scripts/check-overrides/cli.ts",
 		"generate:hero": "node --no-warnings scripts/generate-hero/cli.ts",
 		"generate:social": "node --no-warnings scripts/generate-social/cli.ts",
-		"add:artist-image": "node --no-warnings scripts/add-artist-image/cli.ts"
+		"add:artist-image": "node --no-warnings scripts/add-artist-image/cli.ts",
+		"lookup:album": "node --no-warnings scripts/late-discoveries/lookup.ts",
+		"add:late-discovery": "node --no-warnings scripts/late-discoveries/add.ts"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",

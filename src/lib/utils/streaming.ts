@@ -1,5 +1,5 @@
 /**
- * Streaming-service search links. These are fallbacks used until an exact
+ * Search links for the services an album links to. These are fallbacks used until an exact
  * album URL is known; keep all search-URL construction here.
  */
 
@@ -18,4 +18,9 @@ export function spotifySearchUrl(artist: string, album: string): string {
 
 export function appleMusicSearchUrl(artist: string, album: string): string {
 	return `https://music.apple.com/search?term=${encodeURIComponent(streamingSearchQuery(artist, album))}`;
+}
+
+/** RateYourMusic release search: the artwork's link when no exact RYM album page is known. */
+export function rymSearchUrl(artist: string, album: string): string {
+	return `https://rateyourmusic.com/search?searchterm=${encodeURIComponent(streamingSearchQuery(artist, album))}&searchtype=l`;
 }

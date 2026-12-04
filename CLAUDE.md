@@ -187,6 +187,92 @@ has no ranking, statistics or winner treatment.
 
 ---
 
+# Late Discoveries
+
+"The lists are frozen in time. The discoveries never stop."
+
+Late Discoveries (pt-BR: Descobertas Tardias) are great albums from an already published
+year that Dan only discovered after publishing that year's list. They are a permanent
+feature, kept apart from the rankings.
+
+## Editorial rules
+
+- A published ranking, its bonus albums and its statistics are never changed by a late
+  discovery. A late discovery has no rank, never shows a ranking numeral and never joins
+  the Top N.
+- It is filed under its **original release year**, which must be a published edition, and
+  appears in that year's "Late discoveries" section (below the original selections, above
+  the playlist) and on `/late-discoveries`. Both read the same record.
+- An album the site already features (ranked, bonus, or an earlier discovery) cannot be
+  added again. The tooling refuses it.
+- The year of discovery and Dan's comment are optional. **Never invent either.** Record a
+  discovery year only when Dan states one. A comment is only ever Dan's own remark; it is
+  stored in both languages, so translate his words faithfully into the other language, add
+  nothing, and show him the translation in the report.
+- `addedOn` is the date the album was added to the site. The default order everywhere is
+  most recently added first.
+- Genres are RateYourMusic primary genres, untranslated. Never substitute Apple Music,
+  Spotify or MusicBrainz genres; when the RYM genres cannot be confirmed, leave them out.
+- Playlists are untouched: no separate playlist, no Spotify automation.
+
+## Data and code
+
+- One source: `src/lib/data/lateDiscoveries.json` (`LateDiscoveryRecord` in
+  `src/lib/types/lateDiscovery.ts`), read through `src/lib/data/lateDiscoveries.ts`. The
+  rules (ordering, duplicate detection, validation) are in `src/lib/utils/lateDiscoveries.ts`.
+- Covers live with the year's other artwork: `static/artwork/{releaseYear}/{slug}.webp`.
+  They are referenced only from the JSON, so they are not orphans.
+- Links resolve like a ranked album's: exact link › search fallback; `null` hides a service.
+  Without an RYM page the artwork links to an RYM search.
+- The year section, the header link to `/late-discoveries` and the collection section of
+  `/stats` appear with the first discovery and disappear with the last. Below `md` the
+  header then puts its section links on a second row.
+- Statistics: `getAcrossYearsStatistics(years, lateDiscoveries)` counts discoveries only in
+  the statistics that describe the featured album collection: repeat artists (appearances
+  and years, never Top 5 placements) and genre frequencies, with the collection counts
+  (ranked, late, combined) shown beside the "Include late discoveries" switch, on by
+  default. Albums rated, rating shares and distribution, yearly totals, Top N, Top 5 counts
+  and winners always come from the original lists. Bonus albums stay outside these
+  statistics, as before. The site has no country statistic.
+- The `/late-discoveries` share cards name no album and no count, so adding a discovery
+  does not require `npm run generate:social`.
+
+## Adding late discoveries
+
+Dan adds them with plain requests, for example "Add these Late Discoveries: 2018 — Artist
+— Album. Discovered in 2026." or "Add Album by Artist to Late Discoveries." For each album:
+
+1. **Research:** `npm run lookup:album -- "<artist>" "<album>"` (read-only). It reports
+   whether the album is already on the site, the original release year (MusicBrainz first
+   release), the RYM page when MusicBrainz links it, the Apple Music album page confirmed
+   against the page itself, a 1200px cover URL and any Spotify/Bandcamp links. Pass
+   `--spotify <url>` or `--apple <url>` to verify a link Dan supplied. MusicBrainz is
+   often busy; run the lookup again if it could not be reached.
+2. **Stop and tell Dan** when the album is already featured, when its release year has no
+   published edition, or when the year Dan gave disagrees with the original release year.
+   When Dan gave no year, use the original release year the metadata establishes.
+3. **What a script cannot read:** RateYourMusic blocks automated requests. Find the RYM
+   album page and its primary genres by web search (or ask Dan); find the exact Spotify
+   album page the same way and verify it with the lookup. Anything that cannot be confirmed
+   is left out (search links and no genre line are valid) and listed in the report.
+4. **Cover:** the lookup's cover URL, or a file Dan put in `imports/artwork/{year}/`. Look
+   at it; it should be the album's cover, square and at least 600px.
+5. **Add** with `npm run add:late-discovery`: `--artist`, `--album` and `--year` are
+   required; `--genres "A, B"`, `--rym`, `--spotify`, `--apple`, `--bandcamp` and
+   `--artwork <file|url>` carry what was confirmed; `--discovered <year>` and
+   `--comment-en` / `--comment-pt` only when Dan gave them. It validates everything,
+   stores the cover and appends the record; `--dry-run` previews.
+6. **Verify:** `npm test` (validates the file and the covers, and that statistics outside
+   the collection are untouched), `npm run lint`, `npm run check`, build. Look at
+   `/{year}#late-discoveries` and `/late-discoveries`, on a phone width too.
+7. **Commit** the JSON and the cover(s). Do not push or deploy.
+
+To correct a discovery (a link, a discovery year or comment Dan gives later), edit its
+record in the JSON by hand. To remove one, delete the record and its cover. `npm test`
+checks the result either way.
+
+---
+
 # URLs
 
 The intended URL model is:
@@ -197,6 +283,10 @@ The intended URL model is:
 `/2025`
 `/2024`
 etc.
+
+`/stats` → cross-year statistics
+
+`/late-discoveries` → every late discovery
 
 The archive goes back to 2016, the first edition.
 

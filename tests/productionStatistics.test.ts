@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import type { YearData } from '../src/lib/types/year.ts';
-import { siteModules, type SiteModules } from './siteModules.ts';
+import { siteModules, type SiteModules } from '../scripts/lib/siteModules.ts';
 
 type YearsModule = typeof import('../src/lib/data/years/index.ts');
 type StatisticsModule = typeof import('../src/lib/data/years/statistics.ts');
