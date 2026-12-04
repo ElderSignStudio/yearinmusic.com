@@ -52,14 +52,14 @@ test('2022 keeps its stated 107 and its buckets summing to 108', () => {
 	assert.equal(bucketTotal(data), 108);
 });
 
-test('2026 is unchanged: stated total and bucket sum are both 131', () => {
+test('2026 agrees: stated total and bucket sum are both 138', () => {
 	const data = years.getYear(2026)!;
-	assert.equal(data.totalAlbumsRated, 131);
-	assert.equal(bucketTotal(data), 131);
+	assert.equal(data.totalAlbumsRated, 138);
+	assert.equal(bucketTotal(data), 138);
 	const stats = statistics.getYearStatistics(data);
-	assert.deepEqual(stats.greatOrBetter, { count: 40, share: 40 / 131 });
-	assert.deepEqual(stats.amazing, { count: 2, share: 2 / 131 });
-	assert.equal(stats.delta, 131 - 157);
+	assert.deepEqual(stats.greatOrBetter, { count: 43, share: 43 / 138 });
+	assert.deepEqual(stats.amazing, { count: 2, share: 2 / 138 });
+	assert.equal(stats.delta, 138 - 157);
 });
 
 test('cross-year shares use the sum of the stated totals', () => {
