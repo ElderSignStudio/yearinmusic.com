@@ -3,6 +3,7 @@
 	import { SITE_AUTHOR } from '#lib/site.js';
 	import { locale } from '#lib/i18n/locale.svelte.js';
 	import { formatPercent } from '#lib/utils/format.js';
+	import { LATE_DISCOVERIES_COUNTED_BY_DEFAULT } from '#lib/utils/lateDiscoveries.js';
 	import Section from '../Section.svelte';
 	import RatingDistribution from '../RatingDistribution.svelte';
 	import BigPicture from './BigPicture.svelte';
@@ -29,16 +30,18 @@
 	const ARTISTS_SHOWN = 12;
 	const GENRES_SHOWN = 12;
 
-	// Every section that can count the late discoveries has its own switch, on by default,
-	// and reads `withLate` or `stats` by that switch alone. Listening by year and the winners
-	// are history and ranking: they always read the original lists and have no switch.
+	// Every section that can count the late discoveries has its own switch, on by default
+	// (the collection as it stands now), and reads `withLate` or `stats` by that switch alone.
+	// Listening by year and the winners are history and ranking: they always read the
+	// original lists and have no switch.
+	const on: boolean = LATE_DISCOVERIES_COUNTED_BY_DEFAULT.acrossYears;
 	const include = $state({
-		bigPicture: true,
-		greatShare: true,
-		amazing: true,
-		profile: true,
-		artists: true,
-		genres: true
+		bigPicture: on,
+		greatShare: on,
+		amazing: on,
+		profile: on,
+		artists: on,
+		genres: on
 	});
 	type LateSection = keyof typeof include;
 	// A switch is offered only where counting the discoveries changes what the section shows.

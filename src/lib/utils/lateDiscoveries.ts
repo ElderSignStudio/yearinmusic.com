@@ -19,6 +19,13 @@ import { albumSlug } from './slug.ts';
  */
 export const LATE_DISCOVERY_RATING = 5;
 
+/**
+ * Whether a statistics section counts the late discoveries when its page opens. `/stats`
+ * describes the collection as it stands now, so its switches start on; a year page is that
+ * year's snapshot, so its switch starts off. Visitors can flip each section's switch.
+ */
+export const LATE_DISCOVERIES_COUNTED_BY_DEFAULT = { acrossYears: true, year: false } as const;
+
 /** Most recently added first; within one day, the entry written last comes first. */
 export function byMostRecentlyAdded<T extends { addedOn: string }>(items: readonly T[]): T[] {
 	return items

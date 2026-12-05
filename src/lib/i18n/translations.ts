@@ -161,7 +161,6 @@ const ptBR = {
 		`Lista original: ${total} álbuns avaliados${comparison ? ` (${comparison})` : ''}.`,
 	profileLedeCombined: (total: string, original: string, late: number) =>
 		`Todas as notas dadas a ${total} álbuns: ${original} das listas originais e ${late === 1 ? '1 descoberta tardia, avaliada' : `${late} descobertas tardias, avaliadas`} depois com nota 5,0.`,
-	ratingOutOfFive: (rating: string) => `Nota ${rating} de 5`,
 	lateByReleaseYear: 'Por ano de lançamento',
 	includingLate: (n: number) =>
 		n === 1 ? 'inclui 1 descoberta tardia' : `inclui ${n} descobertas tardias`,
@@ -208,8 +207,8 @@ const ptBR = {
 	lateTitle: 'Descobertas tardias',
 	/** Title-case variant for the document title and social previews. */
 	lateMetaTitle: 'Descobertas Tardias',
-	lateYearIntro:
-		'Álbuns incríveis deste ano que só descobri depois de publicar minha lista original. O ano acabou, mas as descobertas continuaram.',
+	lateYearIntro: (year: number) =>
+		`Álbuns incríveis de ${year} que só descobri depois de publicar minha lista original. O ano acabou, mas as descobertas continuaram.`,
 	lateListLabel: 'Descobertas tardias',
 	allLateDiscoveries: 'Todas as descobertas tardias',
 	discoveredIn: (year: number) => `Descoberto em ${year}`,
@@ -217,7 +216,7 @@ const ptBR = {
 	/** The second sentence of the tagline, alone, for the share cards. */
 	lateCardLine: 'As descobertas nunca param',
 	lateExplainer:
-		'Cada ranking anual continua exatamente como foi publicado. Estes são álbuns que só descobri depois, todos com nota 5,0: Incríveis. Cada um fica no ano em que foi lançado, com nota mas sem posição no ranking, e nunca altera a lista original.',
+		'Os álbuns abaixo são descobertas que fiz depois de publicar as respectivas listas anuais. Todos receberam nota 5,0 no RYM (Incríveis).',
 	lateDescription:
 		'Álbuns incríveis que só descobri depois de publicar a lista de cada ano. As listas estão congeladas no tempo. As descobertas nunca param.',
 	lateCount: (n: number) => (n === 1 ? '1 descoberta tardia' : `${n} descobertas tardias`),
@@ -328,7 +327,6 @@ const en: Dictionary = {
 		`Original list: ${total} albums rated${comparison ? ` (${comparison})` : ''}.`,
 	profileLedeCombined: (total, original, late) =>
 		`Every rating given to ${total} albums: ${original} from the original lists and ${late === 1 ? '1 late discovery' : `${late} late discoveries`} rated 5.0 afterwards.`,
-	ratingOutOfFive: (rating) => `Rated ${rating} out of 5`,
 	lateByReleaseYear: 'By release year',
 	includingLate: (n) => (n === 1 ? 'incl. 1 late discovery' : `incl. ${n} late discoveries`),
 	soundLedeCombined: (total, ranked, late) =>
@@ -372,15 +370,15 @@ const en: Dictionary = {
 	lateKicker: 'After the list',
 	lateTitle: 'Late discoveries',
 	lateMetaTitle: 'Late Discoveries',
-	lateYearIntro:
-		"Amazing albums from this year that I only discovered after publishing my original list. The year ended, but the discoveries didn't.",
+	lateYearIntro: (year) =>
+		`Amazing albums from ${year} that I only discovered after publishing my original list. The year ended, but the discoveries didn't.`,
 	lateListLabel: 'Late discoveries',
 	allLateDiscoveries: 'All late discoveries',
 	discoveredIn: (year) => `Discovered in ${year}`,
 	lateTagline: 'The lists are frozen in time. The discoveries never stop.',
 	lateCardLine: 'The discoveries never stop',
 	lateExplainer:
-		'Each yearly ranking stays exactly as it was published. These are albums I only discovered afterwards, all rated 5.0: Amazing. Each is filed under the year it was released, rated but never ranked, and never changes the original list.',
+		'The albums below are ones I only discovered after publishing their respective annual lists. All are rated 5.0 on RYM (Amazing).',
 	lateDescription:
 		"Amazing albums I only discovered after publishing each year's list. The lists are frozen in time. The discoveries never stop.",
 	lateCount: (n) => (n === 1 ? '1 late discovery' : `${n} late discoveries`),

@@ -206,8 +206,10 @@ feature, kept apart from the rankings.
 - A rating, never a rank. A published ranking, its bonus albums and its original
   statistics are never changed by a late discovery. A late discovery has no rank, never
   receives a retrospective ranking position, never shows a ranking numeral and never joins
-  the Top N. Its row shows five stars and "5.0" (`LateRating`) where a ranked row shows its
-  numeral.
+  the Top N. Like a ranked row, its row shows no rating either (no stars, no "5.0"): the
+  introductions say it once. The year page's introduction names the year ("Amazing albums
+  from 2025 that I only discovered after publishing my original list. …", `lateYearIntro`);
+  `/late-discoveries` says "All are rated 5.0 on RYM (Amazing)." (`lateExplainer`).
 - It is filed under its **original release year**, which must be a published edition, and
   appears in that year's "Late discoveries" section (below the original selections, above
   the playlist) and on `/late-discoveries`. Both read the same record.
@@ -256,8 +258,10 @@ feature, kept apart from the rankings.
     stay outside the statistics. The site has no country or average-rating statistic.
 - **Section switches:** each statistics section that discoveries can change has its own
   "Include late discoveries" switch (`LateSwitch`, rendered by `Section` through
-  `bind:includeLate` and `lateApplies`) beside its heading, on by default, affecting only
-  that section. It appears only when counting changes what the section shows: on `/stats`
+  `bind:includeLate` and `lateApplies`) beside its heading, affecting only that section.
+  Defaults depend on the page (`LATE_DISCOVERIES_COUNTED_BY_DEFAULT`): **on** on `/stats`,
+  which describes the collection as it stands now, and **off** on a year page, which is the
+  year's historical snapshot. Every page opens with its defaults. It appears only when counting changes what the section shows: on `/stats`
   the big picture, great-or-better by year, Amazing by year, the rating profile and genres
   while there is a discovery, and repeat appearances only when one of the twelve artists
   shown has a discovery; on a year page, only for a year with discoveries. Albums rated

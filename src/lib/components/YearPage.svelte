@@ -21,13 +21,13 @@
 <PageMeta {meta} />
 
 <YearHero {data} />
-<!-- Keyed so the statistics' own switch starts on again on every year. -->
+<!-- Keyed so the statistics' own switch starts off again on every year. -->
 {#key data.year}
 	<YearStats {data} lateDiscoveryCount={lateDiscoveries.length} />
 {/key}
 <AlbumRanking {data} />
 {#if lateDiscoveries.length}
-	<LateDiscoveriesSection discoveries={lateDiscoveries} />
+	<LateDiscoveriesSection year={data.year} discoveries={lateDiscoveries} />
 {/if}
 {#if data.spotifyPlaylistUrl}
 	<Playlist {data} url={data.spotifyPlaylistUrl} />

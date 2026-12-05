@@ -3,7 +3,6 @@
 	import { getYear } from '#lib/data/years/index.js';
 	import { locale } from '#lib/i18n/locale.svelte.js';
 	import AlbumListItem from '../AlbumListItem.svelte';
-	import LateRating from './LateRating.svelte';
 
 	interface Props {
 		discoveries: readonly LateDiscovery[];
@@ -20,8 +19,9 @@
 
 <!--
 	The same compact album entry as the ranking's 06+ and bonus rows, with no number: a late
-	discovery is never ranked. It is rated, always 5.0, which the stars say; the discovery
-	year and Dan's remark appear only when he gave them.
+	discovery is never ranked. Nor does it show its rating, like the ranked rows: every one is
+	rated 5.0, which the introductions say. The discovery year and Dan's remark appear only
+	when he gave them.
 -->
 <ul
 	aria-label={t.lateListLabel}
@@ -38,7 +38,6 @@
 					: undefined}
 				labelTitle={showReleaseYear ? t.openYear(discovery.releaseYear) : undefined}
 			>
-				<LateRating />
 				{#if discovery.discoveredYear !== undefined}
 					<p class="mt-2.5 text-xs text-ink-muted tabular-nums lg:text-sm">
 						{t.discoveredIn(discovery.discoveredYear)}

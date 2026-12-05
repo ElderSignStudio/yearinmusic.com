@@ -6,6 +6,7 @@
 	import { getYearStatistics } from '#lib/data/years/statistics.js';
 	import { locale } from '#lib/i18n/locale.svelte.js';
 	import { formatDelta, formatPercent } from '#lib/utils/format.js';
+	import { LATE_DISCOVERIES_COUNTED_BY_DEFAULT } from '#lib/utils/lateDiscoveries.js';
 	import Section from './Section.svelte';
 	import RatingDistribution from './RatingDistribution.svelte';
 	import LateNote from './LateNote.svelte';
@@ -19,10 +20,11 @@
 	let { data, lateDiscoveryCount = 0 }: Props = $props();
 	const t = $derived(locale.t);
 
-	// The section's own switch: on by default, offered only when the year has discoveries.
-	// Counted, they join the ratings (albums rated, Amazing, great or better, distribution);
-	// the original list's total and its comparison with the previous year move to the note.
-	let includeLate = $state(true);
+	// The section's own switch: off by default (the year as published), offered only when
+	// the year has discoveries. Counted, they join the ratings (albums rated, Amazing, great
+	// or better, distribution); the original list's total and its comparison with the
+	// previous year move to the note.
+	let includeLate = $state<boolean>(LATE_DISCOVERIES_COUNTED_BY_DEFAULT.year);
 	const stats = $derived(getYearStatistics(data, includeLate ? lateDiscoveryCount : 0));
 	const counted = $derived(stats.lateDiscoveryCount > 0);
 	const comparison = $derived(

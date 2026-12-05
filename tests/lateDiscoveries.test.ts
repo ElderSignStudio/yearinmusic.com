@@ -10,6 +10,7 @@ import records from '../src/lib/data/lateDiscoveries.json' with { type: 'json' }
 import type { LateDiscovery, LateDiscoveryRecord } from '../src/lib/types/lateDiscovery.ts';
 import {
 	byMostRecentlyAdded,
+	LATE_DISCOVERIES_COUNTED_BY_DEFAULT,
 	LATE_DISCOVERY_RATING,
 	validateLateDiscoveries,
 	type PublishedYearRef
@@ -20,6 +21,7 @@ type YearsModule = typeof import('../src/lib/data/years/index.ts');
 type AcrossYearsModule = typeof import('../src/lib/data/years/acrossYears.ts');
 type LateModule = typeof import('../src/lib/data/lateDiscoveries.ts');
 type StatisticsModule = typeof import('../src/lib/data/years/statistics.ts');
+type TranslationsModule = typeof import('../src/lib/i18n/translations.ts');
 
 const stored = records as LateDiscoveryRecord[];
 
@@ -200,6 +202,7 @@ let years: YearsModule;
 let acrossYears: AcrossYearsModule;
 let late: LateModule;
 let statistics: StatisticsModule;
+let i18n: TranslationsModule;
 
 before(async () => {
 	site = await siteModules();
@@ -207,9 +210,39 @@ before(async () => {
 	acrossYears = await site.load<AcrossYearsModule>('/src/lib/data/years/acrossYears.ts');
 	late = await site.load<LateModule>('/src/lib/data/lateDiscoveries.ts');
 	statistics = await site.load<StatisticsModule>('/src/lib/data/years/statistics.ts');
+	i18n = await site.load<TranslationsModule>('/src/lib/i18n/translations.ts');
 });
 
 after(() => site?.close());
+
+test('the statistics count late discoveries by default on /stats, not on a year page', () => {
+	// /stats is the collection as it stands now; a year page is that year as published.
+	assert.deepEqual(LATE_DISCOVERIES_COUNTED_BY_DEFAULT, { acrossYears: true, year: false });
+});
+
+test('the copy names the year of the page and says every discovery is rated 5.0', () => {
+	const { en, 'pt-BR': pt } = i18n.translations;
+	assert.equal(
+		en.lateYearIntro(2025),
+		"Amazing albums from 2025 that I only discovered after publishing my original list. The year ended, but the discoveries didn't."
+	);
+	assert.equal(
+		pt.lateYearIntro(2025),
+		'Álbuns incríveis de 2025 que só descobri depois de publicar minha lista original. O ano acabou, mas as descobertas continuaram.'
+	);
+	for (const { year } of years.years) {
+		assert.ok(en.lateYearIntro(year).includes(String(year)), `${year} (en)`);
+		assert.ok(pt.lateYearIntro(year).includes(String(year)), `${year} (pt-BR)`);
+	}
+	assert.equal(
+		en.lateExplainer,
+		'The albums below are ones I only discovered after publishing their respective annual lists. All are rated 5.0 on RYM (Amazing).'
+	);
+	assert.equal(
+		pt.lateExplainer,
+		'Os álbuns abaixo são descobertas que fiz depois de publicar as respectivas listas anuais. Todos receberam nota 5,0 no RYM (Incríveis).'
+	);
+});
 
 test('the published late discoveries are sound and every cover exists', async () => {
 	assert.deepEqual(validateLateDiscoveries(stored, years.years), []);
