@@ -1,23 +1,30 @@
 /**
- * npm run lookup:album -- "<artist>" "<album>" [--spotify <url>] [--apple <url>]
+ * npm run lookup:album -- "<artist>" "<album>" [--rym <url>] [--spotify <url>] [--apple <url>]
  *
  * Read-only research for a late discovery: gathers and verifies what
  * `npm run add:late-discovery` needs, and writes nothing.
  *
  *   · whether the site already features the album (ranking, bonus or late discovery)
  *   · the original release year, from MusicBrainz (the release group's first release)
- *   · the RateYourMusic album page, when MusicBrainz links one
- *   · the Apple Music album page, found through the iTunes Search API and confirmed by
- *     reading the page itself (title, artist, date), plus a 1200px cover URL
+ *   · the RateYourMusic album page: the one passed with --rym (Dan usually gives it),
+ *     compared with the one MusicBrainz links when it links one
+ *   · the Apple Music album page, found through the iTunes Search API (or, when the search
+ *     misses it, in the artist's catalogue there) and confirmed by reading the page itself
+ *     (title, artist, date), plus a 1200px cover URL
  *   · any Spotify, Apple Music or Bandcamp link MusicBrainz lists, and a check of a
  *     Spotify link passed with --spotify against Spotify's own embed data
  *
+ * A service often adds a suffix to a title ("Cobalt Core (Original Soundtrack)"). Such a
+ * release is accepted and reported with the service's own title, so it can be told apart
+ * from a live, deluxe or remixed edition; when nothing matches, the nearest titles found
+ * are listed. The album keeps the title Dan gave.
+ *
  * Not available to a script: RateYourMusic refuses automated requests, so RYM primary
- * genres (and an RYM page MusicBrainz does not link) come from a web search or from Dan;
- * Spotify has no keyless search, so an exact Spotify link comes from MusicBrainz, a web
- * search or Dan. Whatever stays unknown is simply left out when adding. Every source is
- * optional: one that fails is reported and the others still run. Requests identify
- * themselves with a generic User-Agent and carry only the artist and album names.
+ * genres (and an RYM page nobody supplied) come from a web search or from Dan; Spotify has
+ * no keyless search, so an exact Spotify link comes from MusicBrainz, a web search limited
+ * to open.spotify.com, or Dan. Whatever stays unknown is simply left out when adding. Every
+ * source is optional: one that fails is reported and the others still run. Requests
+ * identify themselves with a generic User-Agent and carry only the artist and album names.
  */
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -58,6 +65,32 @@ async function get(url: string): Promise<Response> {
 }
 
 const sameName = (a: string, b: string) => nameKey(a) === nameKey(b);
+
+/** "Cobalt Core (Original Soundtrack)" → "Cobalt Core": a title without its bracketed suffixes. */
+function withoutSuffix(title: string): string {
+	let current = title.trim();
+	for (;;) {
+		const shorter = current.replace(/\s*[[(][^\]()[]*[\])]\s*$/, '').trim();
+		if (!shorter || shorter === current) return current;
+		current = shorter;
+	}
+}
+
+/** How a title a service reports relates to the one asked for. */
+type TitleMatch = 'exact' | 'suffix' | 'none';
+
+function titleMatch(found: string, wanted: string): TitleMatch {
+	if (sameName(found, wanted)) return 'exact';
+	return sameName(withoutSuffix(found), withoutSuffix(wanted)) ? 'suffix' : 'none';
+}
+
+/** The exact match when there is one, otherwise the only (or first) suffix variant. */
+function bestTitle<T>(items: readonly T[], title: (item: T) => string, wanted: string) {
+	return (
+		items.find((item) => titleMatch(title(item), wanted) === 'exact') ??
+		items.find((item) => titleMatch(title(item), wanted) === 'suffix')
+	);
+}
 const yearOf = (date: string | undefined) =>
 	date ? Number(date.slice(0, 4)) || undefined : undefined;
 
@@ -83,7 +116,13 @@ interface MbReleaseGroup {
 	relations?: { url?: { resource: string } }[];
 }
 
-async function musicBrainz(artist: string, album: string): Promise<MusicBrainzFacts | undefined> {
+interface MusicBrainzResult {
+	facts?: MusicBrainzFacts;
+	/** The release groups the search did return, when none of them is the album. */
+	nearest: string[];
+}
+
+async function musicBrainz(artist: string, album: string): Promise<MusicBrainzResult> {
 	const query = `releasegroup:"${album.replaceAll('"', '')}" AND artist:"${artist.replaceAll('"', '')}"`;
 	const search = (await (
 		await get(`${MUSICBRAINZ}/release-group/?query=${encodeURIComponent(query)}&fmt=json&limit=10`)
@@ -91,10 +130,15 @@ async function musicBrainz(artist: string, album: string): Promise<MusicBrainzFa
 	const credit = (g: MbReleaseGroup) =>
 		(g['artist-credit'] ?? []).map((c) => c.name + (c.joinphrase ?? '')).join('');
 	const groups = search['release-groups'] ?? [];
+	const byArtist = groups.filter((g) => sameName(credit(g), artist));
 	const match =
-		groups.find((g) => sameName(g.title, album) && sameName(credit(g), artist)) ??
-		groups.find((g) => sameName(g.title, album));
-	if (!match) return undefined;
+		bestTitle(byArtist, (g) => g.title, album) ?? groups.find((g) => sameName(g.title, album));
+	if (!match)
+		return {
+			nearest: groups
+				.slice(0, 5)
+				.map((g) => `${credit(g)} — ${g.title} (${g['first-release-date'] ?? 'undated'})`)
+		};
 
 	await sleep(MUSICBRAINZ_PAUSE_MS);
 	const group = (await (
@@ -112,13 +156,16 @@ async function musicBrainz(artist: string, album: string): Promise<MusicBrainzFa
 	const streaming =
 		/open\.spotify\.com\/album\/|music\.apple\.com\/.*\/album\/|bandcamp\.com\/album\//;
 	return {
-		id: match.id,
-		title: match.title,
-		artist: credit(match),
-		type: match['primary-type'] ?? 'unknown type',
-		firstReleaseDate: group['first-release-date'] ?? match['first-release-date'],
-		rymUrl: urls.find((u) => /rateyourmusic\.com\/release\//.test(u)),
-		links: [...new Set(urls.filter((u) => streaming.test(u)))]
+		facts: {
+			id: match.id,
+			title: match.title,
+			artist: credit(match),
+			type: match['primary-type'] ?? 'unknown type',
+			firstReleaseDate: group['first-release-date'] ?? match['first-release-date'],
+			rymUrl: urls.find((u) => /rateyourmusic\.com\/release\//.test(u)),
+			links: [...new Set(urls.filter((u) => streaming.test(u)))]
+		},
+		nearest: []
 	};
 }
 
@@ -167,16 +214,47 @@ async function appleAlbumPage(url: string): Promise<ApplePage | undefined> {
 		: undefined;
 }
 
-/** The album id found by the iTunes Search API, when a result matches artist and title exactly. */
+interface ItunesAlbum {
+	wrapperType?: string;
+	collectionId: number;
+	collectionName: string;
+	artistName: string;
+}
+
+const ITUNES = 'https://itunes.apple.com';
+
+/**
+ * The album id from the iTunes Search API. The album search misses some albums outright
+ * (it returned nothing for "Moron Police A Boat on the Sea"), so a miss is followed by a
+ * look through the artist's own catalogue. Apple appends " - EP" / " - Single" to short
+ * releases, which keeps them from matching an album title.
+ */
 async function searchAppleAlbumId(artist: string, album: string): Promise<string | undefined> {
+	const json = async <T>(url: string) => (await (await get(url)).json()) as { results?: T[] };
+	const pick = (albums: readonly ItunesAlbum[]) =>
+		bestTitle(
+			albums.filter((r) => r.collectionName && sameName(r.artistName, artist)),
+			(r) => r.collectionName,
+			album
+		);
+
 	const term = encodeURIComponent(`${artist} ${album}`);
-	const search = (await (
-		await get(`https://itunes.apple.com/search?term=${term}&entity=album&limit=10&country=gb`)
-	).json()) as { results?: { collectionId: number; collectionName: string; artistName: string }[] };
-	const hit = (search.results ?? []).find(
-		(r) => sameName(r.collectionName, album) && sameName(r.artistName, artist)
+	const searched = await json<ItunesAlbum>(
+		`${ITUNES}/search?term=${term}&entity=album&limit=10&country=gb`
 	);
-	return hit ? String(hit.collectionId) : undefined;
+	const hit = pick(searched.results ?? []);
+	if (hit) return String(hit.collectionId);
+
+	const artists = await json<{ artistId: number; artistName: string }>(
+		`${ITUNES}/search?term=${encodeURIComponent(artist)}&entity=musicArtist&limit=5&country=gb`
+	);
+	const performer = (artists.results ?? []).find((a) => sameName(a.artistName, artist));
+	if (!performer) return undefined;
+	const catalogue = await json<ItunesAlbum>(
+		`${ITUNES}/lookup?id=${performer.artistId}&entity=album&limit=200&country=gb`
+	);
+	const listed = pick((catalogue.results ?? []).filter((r) => r.wrapperType === 'collection'));
+	return listed ? String(listed.collectionId) : undefined;
 }
 
 /**
@@ -218,8 +296,10 @@ async function appleMusic(
 // ---------------------------------------------------------------------------
 // Spotify
 
-/** Title and artist of an album as Spotify's own embed reports them. */
-async function spotifyAlbum(url: string): Promise<{ title: string; artist: string } | undefined> {
+/** Title, artist and track count of an album as Spotify's own embed reports them. */
+async function spotifyAlbum(
+	url: string
+): Promise<{ title: string; artist: string; tracks?: number } | undefined> {
 	const id = /open\.spotify\.com\/(?:intl-[a-z-]+\/)?album\/([A-Za-z0-9]+)/i.exec(url)?.[1];
 	if (!id) return undefined;
 	const html = await (await get(`https://open.spotify.com/embed/album/${id}`)).text();
@@ -228,11 +308,17 @@ async function spotifyAlbum(url: string): Promise<{ title: string; artist: strin
 	const entity = (
 		JSON.parse(json) as {
 			props?: {
-				pageProps?: { state?: { data?: { entity?: { name?: string; subtitle?: string } } } };
+				pageProps?: {
+					state?: {
+						data?: { entity?: { name?: string; subtitle?: string; trackList?: unknown[] } };
+					};
+				};
 			};
 		}
 	).props?.pageProps?.state?.data?.entity;
-	return entity?.name ? { title: entity.name, artist: entity.subtitle ?? '' } : undefined;
+	return entity?.name
+		? { title: entity.name, artist: entity.subtitle ?? '', tracks: entity.trackList?.length }
+		: undefined;
 }
 
 // ---------------------------------------------------------------------------
@@ -255,13 +341,13 @@ const quote = (value: string) => `"${value.replaceAll('"', '\\"')}"`;
 
 async function main() {
 	const { values, positionals } = parseArgs({
-		options: { spotify: { type: 'string' }, apple: { type: 'string' } },
+		options: { rym: { type: 'string' }, spotify: { type: 'string' }, apple: { type: 'string' } },
 		allowPositionals: true
 	});
 	const [artist, album] = positionals.map((p) => p.trim());
 	if (!artist || !album)
 		throw new Error(
-			'Usage: npm run lookup:album -- "<artist>" "<album>" [--spotify <url>] [--apple <url>]'
+			'Usage: npm run lookup:album -- "<artist>" "<album>" [--rym <url>] [--spotify <url>] [--apple <url>]'
 		);
 
 	const site = await siteModules();
@@ -281,7 +367,8 @@ async function main() {
 		featured = 'a late discovery already';
 
 	const notes: string[] = [];
-	const mb = await attempt('MusicBrainz', () => musicBrainz(artist, album), notes);
+	const mbResult = await attempt('MusicBrainz', () => musicBrainz(artist, album), notes);
+	const mb = mbResult?.facts;
 	const mbApple = mb?.links.find((u) => u.includes('music.apple.com'));
 	const mbSpotify = mb?.links.find((u) => u.includes('open.spotify.com'));
 	const apple = await attempt(
@@ -296,8 +383,42 @@ async function main() {
 
 	const releaseYear = yearOf(mb?.firstReleaseDate);
 	const appleYear = yearOf(apple?.datePublished);
-	const matches = (found: { title: string; artist: string }) =>
-		sameName(found.title, album) && sameName(found.artist, artist) ? 'matches' : 'CHECK: differs';
+	/** `ok` is false for a different album or artist; a suffixed title is accepted and named. */
+	const verdict = (found: { title: string; artist: string }) => {
+		const title = sameName(found.artist, artist) ? titleMatch(found.title, album) : 'none';
+		return {
+			ok: title !== 'none',
+			text:
+				title === 'exact'
+					? 'matches'
+					: title === 'suffix'
+						? 'same title apart from the suffix: confirm it is this release, not a live, deluxe or remixed edition'
+						: 'CHECK: differs'
+		};
+	};
+	const sameRymPage = (a: string, b: string) =>
+		a.replace(/[?#].*$/, '').replace(/\/$/, '') === b.replace(/[?#].*$/, '').replace(/\/$/, '');
+	const givenRym = values.rym?.trim();
+	const rymUrl = givenRym ?? mb?.rymUrl;
+	const rymLine = givenRym
+		? mb?.rymUrl
+			? sameRymPage(givenRym, mb.rymUrl)
+				? `${givenRym} (given; MusicBrainz links the same page)`
+				: `${givenRym} (given)\n              CHECK: MusicBrainz links ${mb.rymUrl}`
+			: `${givenRym} (given; MusicBrainz links none, so it is not confirmed here)`
+		: (mb?.rymUrl ??
+			'not linked from MusicBrainz: find it by web search, or leave it out (RYM search link)');
+	// The album's own Bandcamp page when several are listed (an instrumental version, say).
+	const bandcampPages = (mb?.links ?? []).filter((u) => /bandcamp\.com\/album\//.test(u));
+	const bandcampNamed = bandcampPages.filter((u) =>
+		sameName(u.replace(/[?#].*$/, '').replace(/^.*\/album\//, ''), album)
+	);
+	const bandcamp =
+		bandcampNamed.length === 1
+			? bandcampNamed[0]
+			: bandcampPages.length === 1
+				? bandcampPages[0]
+				: undefined;
 
 	const lines = [
 		`${artist} — ${album}`,
@@ -307,21 +428,21 @@ async function main() {
 			: 'Not on the site yet.',
 		'',
 		mb
-			? `MusicBrainz   ${mb.artist} — ${mb.title} (${mb.type}), first released ${mb.firstReleaseDate ?? 'date unknown'}\n              https://musicbrainz.org/release-group/${mb.id}`
+			? `MusicBrainz   ${mb.artist} — ${mb.title} (${mb.type}), first released ${mb.firstReleaseDate ?? 'date unknown'} (${verdict(mb).text})\n              https://musicbrainz.org/release-group/${mb.id}`
 			: notes.some((n) => n.startsWith('MusicBrainz'))
 				? 'MusicBrainz   could not be reached: run the lookup again before trusting the year'
-				: 'MusicBrainz   no matching release group',
-		`RYM page      ${mb?.rymUrl ?? 'not linked from MusicBrainz: find it by web search, or leave it out'}`,
+				: `MusicBrainz   no matching release group${mbResult?.nearest.length ? `; nearest:\n              ${mbResult.nearest.join('\n              ')}` : ''}`,
+		`RYM page      ${rymLine}`,
 		'RYM genres    not readable by script: take the primary genres from the RYM page, or leave them out',
 		apple
-			? `Apple Music   ${apple.url}\n              ${apple.artist} — ${apple.title}, dated ${apple.datePublished ?? 'unknown'} (${matches(apple)}; resolves in: ${apple.storefronts.join(', ') || 'none checked'})`
-			: 'Apple Music   no confirmed album page',
-		`Cover         ${apple?.artworkUrl ?? 'no cover URL found: supply a file with --artwork or in imports/artwork/{year}/'}`,
+			? `Apple Music   ${apple.url}\n              ${apple.artist} — ${apple.title}, dated ${apple.datePublished ?? 'unknown'} (${verdict(apple).text}; resolves in: ${apple.storefronts.join(', ') || 'none checked'})`
+			: "Apple Music   no confirmed album page (searched the album and the artist's catalogue)",
+		`Cover         ${apple?.artworkUrl ?? 'no cover URL found: supply a file with --artwork or in imports/artwork/'}`,
 		spotifyUrl
 			? spotify
-				? `Spotify       ${spotifyUrl}\n              ${spotify.artist} — ${spotify.title} (${matches(spotify)})`
+				? `Spotify       ${spotifyUrl}\n              ${spotify.artist} — ${spotify.title}${spotify.tracks ? `, ${spotify.tracks} tracks` : ''} (${verdict(spotify).text})`
 				: `Spotify       ${spotifyUrl} could not be confirmed`
-			: 'Spotify       no link known: find the album page by web search, or leave it out (search link)',
+			: 'Spotify       no link known: web-search open.spotify.com for the album page and pass it with --spotify, or leave it out (search link)',
 		...(mb?.links.length ? [`Other links   ${mb.links.join('\n              ')}`] : []),
 		'',
 		releaseYear
@@ -332,20 +453,22 @@ async function main() {
 	console.log(lines.join('\n'));
 
 	if (!featured && releaseYear && published.includes(releaseYear)) {
+		const spotifyOk = spotifyUrl !== undefined && spotify !== undefined && verdict(spotify).ok;
+		const appleOk = apple !== undefined && verdict(apple).ok;
 		const command = [
 			'npm run add:late-discovery --',
 			`--artist ${quote(artist)}`,
 			`--album ${quote(album)}`,
 			`--year ${releaseYear}`,
-			mb?.rymUrl ? `--rym ${quote(mb.rymUrl)}` : '',
-			apple && matches(apple) === 'matches' ? `--apple ${quote(apple.url)}` : '',
-			spotifyUrl && spotify && matches(spotify) === 'matches'
-				? `--spotify ${quote(spotifyUrl)}`
-				: '',
+			rymUrl ? `--rym ${quote(rymUrl)}` : '',
+			spotifyOk ? `--spotify ${quote(spotifyUrl)}` : '',
+			appleOk ? `--apple ${quote(apple.url)}` : '',
+			// The site shows Bandcamp for an album the streaming services do not carry.
+			bandcamp && !spotifyOk && !appleOk ? `--bandcamp ${quote(bandcamp)}` : '',
 			apple?.artworkUrl ? `--artwork ${quote(apple.artworkUrl)}` : ''
 		].filter(Boolean);
 		console.log(
-			`\nSuggested (add --genres "A, B" from the RYM page; add --discovered and the comment options only when Dan gave them):\n${command.join(' \\\n  ')}`
+			`\nSuggested (add --genres "A, B" from the RYM page; add --discovered and the comment options only when Dan gave them; drop --artwork when Dan supplied a cover in imports/artwork/):\n${command.join(' \\\n  ')}`
 		);
 	}
 }

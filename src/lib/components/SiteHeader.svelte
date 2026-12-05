@@ -15,8 +15,11 @@
 	const path = $derived(page.url.pathname.replace(/\/$/, ''));
 	// The Late Discoveries link joins the navigation with the first discovery.
 	const showLate = lateDiscoveries.length > 0;
+	// The label is a 16px line of small caps; the ::after gives it a taller target for a thumb
+	// without moving anything (and without growing the focus ring). Below `md` it reaches down
+	// to the bar's edge and stops short of the language switch above it.
 	const linkClass =
-		'text-xs font-medium tracking-[0.16em] quiet-link uppercase aria-[current=page]:text-ink';
+		"relative text-xs font-medium tracking-[0.16em] quiet-link uppercase after:absolute after:-inset-x-2 after:-top-2 after:-bottom-3.5 after:content-[''] aria-[current=page]:text-ink md:after:-inset-y-3";
 </script>
 
 <!--

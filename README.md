@@ -97,10 +97,13 @@ Everything comes from one file, `src/lib/data/lateDiscoveries.json`; covers sit 
 
 ```sh
 # 1. Research (writes nothing): original release year, RYM page, Apple Music page, cover URL,
-#    Spotify/Bandcamp links, and whether the album is already on the site
-npm run lookup:album -- "All Traps on Earth" "A Drop of Light"
+#    Spotify/Bandcamp links, and whether the album is already on the site.
+#    --rym, --spotify and --apple check links that are already known.
+npm run lookup:album -- "All Traps on Earth" "A Drop of Light" --rym <url> --spotify <url>
 
 # 2. Add. Only --artist, --album, --year and a cover are required; leave out what is unknown.
+#    The cover is taken from "imports/artwork/Late Discoveries/" (a file named after the
+#    artist or the album) unless --artwork names a file or URL.
 npm run add:late-discovery -- --artist "…" --album "…" --year 2018 \
   --genres "Genre A, Genre B" --rym <url> --spotify <url|none> --apple <url|none> \
   --bandcamp <url> --artwork <file|url> \
@@ -110,7 +113,7 @@ npm run add:late-discovery -- --artist "…" --album "…" --year 2018 \
 npm test && npm run lint && npm run check && npm run build
 ```
 
-`--dry-run` validates without writing. The add script refuses an album that is already ranked, a bonus album or an earlier discovery, and a release year without a published edition. RateYourMusic cannot be read by a script, so RYM genres (and an RYM page MusicBrainz does not link) are looked up by hand; without them the genre line is omitted and the artwork links to an RYM search. Never guess a discovery year or write a comment on Dan's behalf. To correct an entry, edit the JSON; to remove one, delete its record and cover. The full editorial rules are in `CLAUDE.md`.
+`--dry-run` validates without writing. The add script refuses an album that is already ranked, a bonus album or an earlier discovery, and a release year without a published edition. RateYourMusic cannot be read by a script, so RYM genres (and an RYM page nobody supplied) are looked up by web search; without them the genre line is omitted and the artwork links to an RYM search. Spotify has no keyless search either: a web search limited to `open.spotify.com` finds the album page, and the lookup's `--spotify` confirms it. A cover file named after the artist alone is accepted only for that artist's first late discovery. Never guess a discovery year or write a comment on Dan's behalf. To correct an entry, edit the JSON; to remove one, delete its record and cover. The full editorial rules are in `CLAUDE.md`.
 
 ## Notes
 

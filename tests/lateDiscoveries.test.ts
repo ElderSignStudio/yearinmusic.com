@@ -335,6 +335,51 @@ test('late discoveries never change a listening, rating or ranking statistic', (
 	}
 });
 
+test('the published discoveries join the collection under their release year, once each', () => {
+	const original = acrossYears.getAcrossYearsStatistics(years.years)!;
+	const combined = acrossYears.getAcrossYearsStatistics(years.years, late.lateDiscoveries)!;
+
+	// The collection grows by exactly the discoveries; the lists they sit beside do not.
+	assert.equal(combined.lateDiscoveryCount, stored.length);
+	assert.equal(combined.rankedAlbumCount, original.rankedAlbumCount);
+	assert.equal(combined.collectionAlbumCount, original.rankedAlbumCount + stored.length);
+	assert.equal(combined.totalAlbumsRated, original.totalAlbumsRated);
+
+	// Each year gains the albums released in it, wherever and whenever they were discovered,
+	// and keeps its own list and its own listening total.
+	for (const point of combined.perYear) {
+		const before = original.perYear.find((y) => y.year === point.year)!;
+		assert.equal(
+			point.lateDiscoveryCount,
+			stored.filter((d) => d.releaseYear === point.year).length,
+			`late discoveries filed under ${point.year}`
+		);
+		assert.equal(point.rankedCount, before.rankedCount, `ranked albums of ${point.year}`);
+		assert.equal(point.bonusCount, before.bonusCount, `bonus albums of ${point.year}`);
+		assert.equal(point.totalAlbumsRated, before.totalAlbumsRated, `albums rated in ${point.year}`);
+	}
+	assert.equal(
+		combined.perYear.reduce((sum, y) => sum + y.lateDiscoveryCount, 0),
+		stored.length
+	);
+
+	// Every genre count rises by the discoveries that carry the genre, and by nothing else.
+	const albumsOf = (stats: typeof original, genre: string) =>
+		stats.genres.find((g) => g.genre === genre)?.albums ?? 0;
+	for (const genre of new Set(stored.flatMap((d) => d.primaryGenres))) {
+		assert.equal(
+			albumsOf(combined, genre) - albumsOf(original, genre),
+			stored.filter((d) => d.primaryGenres.includes(genre)).length,
+			genre
+		);
+	}
+	const touched = new Set(stored.flatMap((d) => d.primaryGenres));
+	for (const genre of original.genres) {
+		if (!touched.has(genre.genre))
+			assert.equal(albumsOf(combined, genre.genre), genre.albums, genre.genre);
+	}
+});
+
 test('without late discoveries the statistics are the original lists alone', () => {
 	const original = acrossYears.getAcrossYearsStatistics(years.years)!;
 	assert.equal(original.lateDiscoveryCount, 0);

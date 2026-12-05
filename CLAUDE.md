@@ -231,9 +231,11 @@ feature, kept apart from the rankings.
   the statistics that describe the featured album collection: repeat artists (appearances
   and years, never Top 5 placements) and genre frequencies, with the collection counts
   (ranked, late, combined) shown beside the "Include late discoveries" switch, on by
-  default. Albums rated, rating shares and distribution, yearly totals, Top N, Top 5 counts
-  and winners always come from the original lists. Bonus albums stay outside these
-  statistics, as before. The site has no country statistic.
+  default. Per release year the section keeps the original list and the additions apart
+  ("2018 Top 20 + 1") and never shows a merged yearly total. Albums rated, rating shares
+  and distribution, yearly totals, Top N, Top 5 counts and winners always come from the
+  original lists. Bonus albums stay outside these statistics, as before. The site has no
+  country statistic.
 - The `/late-discoveries` share cards name no album and no count, so adding a discovery
   does not require `npm run generate:social`.
 
@@ -244,28 +246,50 @@ Dan adds them with plain requests, for example "Add these Late Discoveries: 2018
 
 1. **Research:** `npm run lookup:album -- "<artist>" "<album>"` (read-only). It reports
    whether the album is already on the site, the original release year (MusicBrainz first
-   release), the RYM page when MusicBrainz links it, the Apple Music album page confirmed
-   against the page itself, a 1200px cover URL and any Spotify/Bandcamp links. Pass
-   `--spotify <url>` or `--apple <url>` to verify a link Dan supplied. MusicBrainz is
-   often busy; run the lookup again if it could not be reached.
+   release), the RYM page, the Apple Music album page confirmed against the page itself, a
+   1200px cover URL and any Spotify/Bandcamp links. Pass `--rym <url>` with the RYM page
+   Dan gave, and `--spotify <url>` or `--apple <url>` to verify a link. A service's title
+   may carry a suffix ("Cobalt Core (Original Soundtrack)"): the lookup accepts it and
+   says so, and the report names the edition, so a deluxe, live or remixed release is not
+   taken for the album. MusicBrainz is often busy; run the lookup again if it could not be
+   reached.
 2. **Stop and tell Dan** when the album is already featured, when its release year has no
    published edition, or when the year Dan gave disagrees with the original release year.
    When Dan gave no year, use the original release year the metadata establishes.
-3. **What a script cannot read:** RateYourMusic blocks automated requests. Find the RYM
-   album page and its primary genres by web search (or ask Dan); find the exact Spotify
-   album page the same way and verify it with the lookup. Anything that cannot be confirmed
-   is left out (search links and no genre line are valid) and listed in the report.
-4. **Cover:** the lookup's cover URL, or a file Dan put in `imports/artwork/{year}/`. Look
-   at it; it should be the album's cover, square and at least 600px.
-5. **Add** with `npm run add:late-discovery`: `--artist`, `--album` and `--year` are
-   required; `--genres "A, B"`, `--rym`, `--spotify`, `--apple`, `--bandcamp` and
-   `--artwork <file|url>` carry what was confirmed; `--discovered <year>` and
-   `--comment-en` / `--comment-pt` only when Dan gave them. It validates everything,
-   stores the cover and appends the record; `--dry-run` previews.
-6. **Verify:** `npm test` (validates the file and the covers, and that statistics outside
-   the collection are untouched), `npm run lint`, `npm run check`, build. Look at
-   `/{year}#late-discoveries` and `/late-discoveries`, on a phone width too.
-7. **Commit** the JSON and the cover(s). Do not push or deploy.
+3. **What a script cannot read:**
+   - _RateYourMusic_ refuses automated requests; do not fetch its pages by script, directly
+     or through an archive. Take the album page from Dan or a web search, and the primary
+     genres from a web search limited to `rateyourmusic.com`. Search results list primary
+     and secondary genres together and their snapshots differ: store only the primaries
+     the results agree on, and name in the report every genre line Dan should confirm.
+   - _Spotify_ has no keyless search. A web search limited to `open.spotify.com` finds the
+     album page; verify it with `--spotify` (title, artist and track count come from
+     Spotify itself).
+   - Anything that cannot be confirmed is left out (search links and no genre line are
+     valid) and listed in the report.
+4. **Title and artist** are stored as Dan wrote them (RYM's canonical title), whatever
+   suffix or casing a streaming service uses.
+5. **Cover:** Dan puts covers in `imports/artwork/Late Discoveries/`, named after the
+   artist or the album; the add script finds the file there (or in
+   `imports/artwork/{year}/`, named after the album or the slug) and leaves the original
+   in place. Use a supplied cover in preference to the lookup's cover URL, which is the
+   fallback through `--artwork`. A file named after the artist alone is accepted only for
+   that artist's first late discovery. Look at the cover; it should be the album's, square
+   and at least 600px.
+6. **Add** with `npm run add:late-discovery`, in the order Dan listed the albums (within
+   one day the album added last is shown first): `--artist`, `--album` and `--year` are
+   required; `--genres "A, B"`, `--rym`, `--spotify`, `--apple` and `--artwork <file|url>`
+   carry what was confirmed; `--discovered <year>` and `--comment-en` / `--comment-pt` only
+   when Dan gave them. `--bandcamp` is for an album the streaming services do not carry,
+   or when Dan asks for it. It validates everything, stores the cover and appends the
+   record; `--dry-run` previews.
+7. **Verify:** `npm test` (validates the file and the covers, that each discovery counts
+   once under its release year, and that statistics outside the collection are untouched),
+   `npm run lint`, `npm run check`, build. Look at `/{year}#late-discoveries`,
+   `/late-discoveries` (both filters) and the collection section of `/stats` (switch on
+   and off), on a phone width too. When a discovery brings an artist into the twelve
+   repeat artists shown on `/stats`, add their image with `npm run add:artist-image`.
+8. **Commit** the JSON and the cover(s). Do not push or deploy.
 
 To correct a discovery (a link, a discovery year or comment Dan gives later), edit its
 record in the JSON by hand. To remove one, delete the record and its cover. `npm test`

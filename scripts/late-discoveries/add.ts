@@ -12,8 +12,8 @@
  *   --spotify <url|none>     exact album page; `none` = not on Spotify, hide the link
  *   --apple <url|none>       exact album page (never geo.music.apple.com); `none` hides it
  *   --bandcamp <url>         exact album page
- *   --artwork <file|url>     cover image; otherwise a file in imports/artwork/{year}/ named
- *                            after the slug or the album title is used
+ *   --artwork <file|url>     cover image; otherwise a file Dan put in imports/artwork/ is
+ *                            used (see below)
  *   --discovered <yyyy>      the year Dan discovered it, only when he said so
  *   --comment-en "<text>"    Dan's own remark, both languages together, only when he
  *   --comment-pt "<text>"    wrote one
@@ -23,10 +23,18 @@
  * Whatever is left out stays out: no genres, a search link in place of an exact streaming
  * link, an RYM search in place of the album page. Nothing is guessed. The cover is stored
  * like every other (static/artwork/{year}/{slug}.webp, at most 1200px, never enlarged).
+ *
+ * A supplied cover is found in either of two folders, and the original stays where it is:
+ *   · imports/artwork/Late Discoveries/, named after the artist ("Moron Police.jpeg"), the
+ *     album title, "Artist - Album" or the slug. An artist's name alone is accepted only
+ *     for the artist's first late discovery; after that the file must name the album.
+ *   · imports/artwork/{year}/, named after the slug or the album title (never the artist
+ *     alone: that folder holds the covers of the year's ranking).
+ * Two files that fit the same album stop the script; pass --artwork to choose.
  * This script is offline apart from an `--artwork` URL; `npm run lookup:album` gathers
  * and verifies the facts to pass in.
  */
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import prettier from 'prettier';
@@ -40,8 +48,13 @@ import {
 	MIN_EDGE,
 	normalizeToWebp
 } from '../enrich-artwork/image.ts';
-import { findManualOverride, nameKey, titleVariants } from '../enrich-artwork/sources.ts';
-import { projectRoot } from '../lib/generated.ts';
+import {
+	findManualOverride,
+	findNamedImages,
+	nameKey,
+	titleVariants
+} from '../enrich-artwork/sources.ts';
+import { importsDir, projectRoot } from '../lib/generated.ts';
 import { siteModules } from '../lib/siteModules.ts';
 
 const DATA_FILE = path.join(projectRoot, 'src', 'lib', 'data', 'lateDiscoveries.json');
@@ -115,9 +128,48 @@ interface Cover {
 	label: string;
 }
 
+/** The folder Dan drops late-discovery covers into, however it is capitalised or hyphenated. */
+async function lateDiscoveriesFolder(): Promise<string | undefined> {
+	const root = path.join(importsDir, 'artwork');
+	const entries = await readdir(root, { withFileTypes: true }).catch(() => []);
+	const folder = entries.find((e) => e.isDirectory() && nameKey(e.name) === 'late-discoveries');
+	return folder && path.join(root, folder.name);
+}
+
+/**
+ * A cover in imports/artwork/Late Discoveries/. The most specific name wins: the slug or
+ * "Artist - Album", then the album title, then the artist. A file named after the artist
+ * alone says nothing about which album it shows, so it is only trusted for the artist's
+ * first late discovery; a later one would otherwise silently reuse the earlier cover.
+ */
+async function findInLateDiscoveriesFolder(
+	record: LateDiscoveryRecord,
+	existing: readonly LateDiscoveryRecord[]
+): Promise<Cover | undefined> {
+	const dir = await lateDiscoveriesFolder();
+	if (!dir) return undefined;
+	const artistKey = nameKey(record.artist);
+	const firstByArtist = existing.every((d) => nameKey(d.artist) !== artistKey);
+	const tiers = [
+		[record.slug, nameKey(`${record.artist} ${record.album}`)],
+		titleVariants(record.album).map(nameKey),
+		firstByArtist ? [artistKey] : []
+	];
+	for (const keys of tiers) {
+		const files = await findNamedImages(dir, keys);
+		if (files.length > 1)
+			throw new Error(
+				`More than one cover fits ${record.artist} — ${record.album}: ${files.map((f) => `imports/${f.label}`).join(', ')}. Pass the right one with --artwork.`
+			);
+		if (files.length === 1) return { data: files[0].data, label: `imports/${files[0].label}` };
+	}
+	return undefined;
+}
+
 async function findCover(
 	source: string | undefined,
-	record: LateDiscoveryRecord
+	record: LateDiscoveryRecord,
+	existing: readonly LateDiscoveryRecord[]
 ): Promise<Cover | undefined> {
 	if (source && /^https?:\/\//.test(source)) {
 		const response = await fetch(source, { headers: { 'User-Agent': USER_AGENT } });
@@ -125,8 +177,10 @@ async function findCover(
 		return { data: Buffer.from(await response.arrayBuffer()), label: source };
 	}
 	if (source) return { data: await readFile(path.resolve(source)), label: source };
-	// A hand-supplied file named after the slug or the album title (never the artist alone:
-	// the same folder holds the covers of that year's ranking).
+	const dedicated = await findInLateDiscoveriesFolder(record, existing);
+	if (dedicated) return dedicated;
+	// In the year's own folder: a file named after the slug or the album title (never the
+	// artist alone: that folder holds the covers of the year's ranking).
 	const supplied = await findManualOverride({
 		year: record.releaseYear,
 		slug: record.slug,
@@ -146,7 +200,7 @@ async function storeCover(
 		const existing = await stat(outFile).catch(() => undefined);
 		if (existing?.isFile()) return `kept ${path.relative(projectRoot, outFile)}`;
 		throw new Error(
-			`No cover found for ${record.slug}. Pass --artwork <file|url>, or save one as imports/artwork/${record.releaseYear}/${record.slug}.jpg`
+			`No cover found for ${record.slug}. Pass --artwork <file|url>, or save one in "imports/artwork/Late Discoveries/" named after the album ("${record.album}.jpg") or, for an artist's first late discovery, the artist`
 		);
 	}
 	const source = await inspect(cover.data);
@@ -224,7 +278,7 @@ async function main() {
 
 	const dryRun = options['dry-run'];
 	const coverLine = await storeCover(
-		await findCover(options.artwork?.trim(), record),
+		await findCover(options.artwork?.trim(), record, existing),
 		record,
 		dryRun
 	);

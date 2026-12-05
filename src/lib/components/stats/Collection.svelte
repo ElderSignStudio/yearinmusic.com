@@ -26,6 +26,8 @@
 	discoveries, and the two together. The switch decides whether the discoveries count;
 	the original lists and every rating statistic stay as they are either way.
 	Two figures per row on phones, where three labels would collide; the sum sits beneath.
+	Per release year the original list and what was added to it stay apart ("Top 20 + 1"):
+	a year's list never reads as if it had grown.
 -->
 <ul class="grid max-w-[44rem] grid-cols-2 gap-y-10 sm:grid-cols-3">
 	<li class={cellClass}>
@@ -53,16 +55,17 @@
 </label>
 <p class="mt-4 max-w-content text-sm text-pretty text-ink-muted">{t.collectionNote}</p>
 
-<p class="mt-8 flex flex-wrap items-baseline gap-x-1.5 gap-y-1 text-sm tabular-nums">
-	<span class="mr-2 kicker text-ink-muted">{t.lateByReleaseYear}</span>
-	{#each byYear as year, i (year.year)}
-		{#if i > 0}<span aria-hidden="true" class="text-ink-faint">·</span>{/if}
+<!-- The year in ink starts each entry, so the entries need no separator (none is left dangling when the line wraps). -->
+<p class="mt-8 flex flex-wrap items-baseline gap-x-5 gap-y-1 text-sm tabular-nums">
+	<span class="kicker text-ink-muted">{t.lateByReleaseYear}</span>
+	{#each byYear as year (year.year)}
 		<a
 			href={locale.href(`/${year.year}#late-discoveries`)}
-			class="quiet-link"
-			aria-label="{year.year}: {t.lateCount(year.lateDiscoveryCount)}"
+			class="whitespace-nowrap quiet-link"
+			aria-label="{year.year}: {t.topN(year.rankedCount)} + {t.lateCount(year.lateDiscoveryCount)}"
 		>
-			{year.year} ({year.lateDiscoveryCount})
+			<span class="font-medium text-ink">{year.year}</span>
+			{t.topN(year.rankedCount)} + {year.lateDiscoveryCount}
 		</a>
 	{/each}
 </p>

@@ -128,6 +128,36 @@ export async function findManualOverride(lookup: OverrideLookup): Promise<Source
 	return undefined;
 }
 
+/**
+ * Every image file in `dir` named by one of `keys` (compared with `nameKey`, so casing,
+ * accents, punctuation and stray spaces in the file name do not matter), in name order.
+ * For folders outside the yearly layout, such as `imports/artwork/Late Discoveries/`.
+ */
+export async function findNamedImages(
+	dir: string,
+	keys: readonly string[]
+): Promise<SourceImage[]> {
+	const entries = await readdir(dir).catch(() => [] as string[]);
+	const accepted = new Set(keys.filter(Boolean));
+	const found: SourceImage[] = [];
+	for (const name of entries.sort()) {
+		if (name.startsWith('.')) continue;
+		if (!manualNameCandidates(name).some((stem) => accepted.has(nameKey(stem)))) continue;
+		const file = path.join(dir, name);
+		const info = await stat(file);
+		if (!info.isFile()) continue;
+		const data = await readFile(file);
+		if (!looksLikeImage(data)) continue;
+		found.push({
+			kind: 'manual',
+			label: path.relative(importsDir, file),
+			data,
+			mtimeMs: info.mtimeMs
+		});
+	}
+	return found;
+}
+
 /** Levenshtein distance between two short strings. */
 function editDistance(a: string, b: string): number {
 	let previous = Array.from({ length: b.length + 1 }, (_, j) => j);

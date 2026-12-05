@@ -1,1 +1,67 @@
-[]
+[
+	{
+		"slug": "nathan-salsburg-third",
+		"artist": "Nathan Salsburg",
+		"album": "Third",
+		"releaseYear": 2018,
+		"primaryGenres": ["American Primitivism"],
+		"artwork": "/artwork/2018/nathan-salsburg-third.webp",
+		"rymUrl": "https://rateyourmusic.com/release/album/nathan-salsburg/third/",
+		"spotifyUrl": "https://open.spotify.com/album/28A3qNusvWXfKEYiaTW0oq",
+		"appleMusicUrl": "https://music.apple.com/gb/album/third/1382821239",
+		"discoveredYear": 2023,
+		"addedOn": "2026-12-05"
+	},
+	{
+		"slug": "moron-police-a-boat-on-the-sea",
+		"artist": "Moron Police",
+		"album": "A Boat on the Sea",
+		"releaseYear": 2019,
+		"primaryGenres": ["Progressive Rock", "Pop Rock"],
+		"artwork": "/artwork/2019/moron-police-a-boat-on-the-sea.webp",
+		"rymUrl": "https://rateyourmusic.com/release/album/moron-police/a-boat-on-the-sea/",
+		"spotifyUrl": "https://open.spotify.com/album/2ojezjS6Dw8MuSaI9OoOv7",
+		"appleMusicUrl": "https://music.apple.com/gb/album/a-boat-on-the-sea/1471609947",
+		"discoveredYear": 2024,
+		"addedOn": "2026-12-05"
+	},
+	{
+		"slug": "aaron-cherof-cobalt-core",
+		"artist": "Aaron Cherof",
+		"album": "Cobalt Core",
+		"releaseYear": 2023,
+		"primaryGenres": ["Video Game Music", "Digital Fusion"],
+		"artwork": "/artwork/2023/aaron-cherof-cobalt-core.webp",
+		"rymUrl": "https://rateyourmusic.com/release/album/aaron-cherof/cobalt-core/",
+		"spotifyUrl": "https://open.spotify.com/album/1yfulgi574uQUTXKdJgt0f",
+		"appleMusicUrl": "https://music.apple.com/gb/album/cobalt-core-original-soundtrack/1714503415",
+		"discoveredYear": 2025,
+		"addedOn": "2026-12-05"
+	},
+	{
+		"slug": "nospun-opus",
+		"artist": "Nospūn",
+		"album": "Opus",
+		"releaseYear": 2023,
+		"primaryGenres": ["Progressive Metal"],
+		"artwork": "/artwork/2023/nospun-opus.webp",
+		"rymUrl": "https://rateyourmusic.com/release/album/nospun/opus/",
+		"spotifyUrl": "https://open.spotify.com/album/0fKncaxQqzmZHCNVtKPKOz",
+		"appleMusicUrl": "https://music.apple.com/gb/album/opus/1686538558",
+		"discoveredYear": 2024,
+		"addedOn": "2026-12-05"
+	},
+	{
+		"slug": "willow-empathogen",
+		"artist": "WILLOW",
+		"album": "Empathogen",
+		"releaseYear": 2024,
+		"primaryGenres": ["Art Pop", "Indie Rock"],
+		"artwork": "/artwork/2024/willow-empathogen.webp",
+		"rymUrl": "https://rateyourmusic.com/release/album/willow/empathogen/",
+		"spotifyUrl": "https://open.spotify.com/album/5jsfwcWxZIPtF5aaWx0mlL",
+		"appleMusicUrl": "https://music.apple.com/gb/album/empathogen/1737442320",
+		"discoveredYear": 2025,
+		"addedOn": "2026-12-05"
+	}
+]
