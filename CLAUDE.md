@@ -68,6 +68,14 @@ Always consider at least:
 
 Do not simply shrink desktop layouts onto mobile.
 
+The header (`SiteHeader`) is always a single row. From `md`: wordmark, section links,
+BR / EN. Below `md`: wordmark, BR / EN and a discreet menu toggle; the section links (Stats,
+Late Discoveries, and Archive from `sm`) open beneath the bar as a short list that pushes
+the page down. The menu closes on a link, on any navigation, on Escape and on a tap outside
+the header. Never let the phone header wrap onto a second row; it must fit at 320px in both
+languages. Touch targets in the header are at least 44px (the toggle) or get an invisible
+44px area (BR / EN), and menu links are 48px tall.
+
 ---
 
 # Technology
@@ -208,7 +216,7 @@ feature, kept apart from the rankings.
   receives a retrospective ranking position, never shows a ranking numeral and never joins
   the Top N. Like a ranked row, its row shows no rating either (no stars, no "5.0"): the
   introductions say it once. The year page's introduction names the year ("Amazing albums
-  from 2025 that I only discovered after publishing my original list. …", `lateYearIntro`);
+  from 2025 that I only discovered after publishing my original list.", `lateYearIntro`);
   `/late-discoveries` says "All are rated 5.0 on RYM (Amazing)." (`lateExplainer`).
 - It is filed under its **original release year**, which must be a published edition, and
   appears in that year's "Late discoveries" section (below the original selections, above
@@ -242,8 +250,8 @@ feature, kept apart from the rankings.
   search fallback or hidden, and malformed URLs); `-- {year}` reports the year's ranked
   albums and then its discoveries. `npm test` rejects malformed URLs too.
 - The year section, the header link to `/late-discoveries` and the statistics switches
-  appear with the first discovery and disappear with the last. Below `md` the header then
-  puts its section links on a second row.
+  appear with the first discovery and disappear with the last. Below `md` the header link
+  is in the menu (see Primary user experience).
 - Statistics: `getAcrossYearsStatistics(years, lateDiscoveries)` and
   `getYearStatistics(year, count)` count each discovery once, under its release year:
   - as **one more album rated 5.0**: albums rated (`ratedAlbumCount` = stated total +

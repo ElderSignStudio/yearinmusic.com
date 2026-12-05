@@ -85,8 +85,8 @@ const ptBR = {
 	archiveTitle: 'O arquivo',
 	archiveLink: 'Arquivo',
 	statsLink: 'Estatísticas',
-	/** Header label on phones, where the full word would crowd the bar. */
-	statsLinkShort: 'Números',
+	/** Accessible name of the phone header's menu toggle. */
+	menuLabel: 'Menu',
 	acrossTitle: 'Ao longo dos anos',
 	/** Title-case variant for the document title and social previews. */
 	acrossMetaTitle: 'Ao longo dos anos',
@@ -208,7 +208,7 @@ const ptBR = {
 	/** Title-case variant for the document title and social previews. */
 	lateMetaTitle: 'Descobertas Tardias',
 	lateYearIntro: (year: number) =>
-		`Álbuns incríveis de ${year} que só descobri depois de publicar minha lista original. O ano acabou, mas as descobertas continuaram.`,
+		`Álbuns incríveis de ${year} que só descobri depois de publicar minha lista original.`,
 	lateListLabel: 'Descobertas tardias',
 	allLateDiscoveries: 'Todas as descobertas tardias',
 	discoveredIn: (year: number) => `Descoberto em ${year}`,
@@ -258,7 +258,7 @@ const en: Dictionary = {
 	archiveTitle: 'The archive',
 	archiveLink: 'Archive',
 	statsLink: 'Stats',
-	statsLinkShort: 'Stats',
+	menuLabel: 'Menu',
 	acrossTitle: 'Across the years',
 	acrossMetaTitle: 'Across the Years',
 	acrossTagline: (years) =>
@@ -371,7 +371,7 @@ const en: Dictionary = {
 	lateTitle: 'Late discoveries',
 	lateMetaTitle: 'Late Discoveries',
 	lateYearIntro: (year) =>
-		`Amazing albums from ${year} that I only discovered after publishing my original list. The year ended, but the discoveries didn't.`,
+		`Amazing albums from ${year} that I only discovered after publishing my original list.`,
 	lateListLabel: 'Late discoveries',
 	allLateDiscoveries: 'All late discoveries',
 	discoveredIn: (year) => `Discovered in ${year}`,

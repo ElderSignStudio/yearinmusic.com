@@ -224,11 +224,11 @@ test('the copy names the year of the page and says every discovery is rated 5.0'
 	const { en, 'pt-BR': pt } = i18n.translations;
 	assert.equal(
 		en.lateYearIntro(2025),
-		"Amazing albums from 2025 that I only discovered after publishing my original list. The year ended, but the discoveries didn't."
+		'Amazing albums from 2025 that I only discovered after publishing my original list.'
 	);
 	assert.equal(
 		pt.lateYearIntro(2025),
-		'Álbuns incríveis de 2025 que só descobri depois de publicar minha lista original. O ano acabou, mas as descobertas continuaram.'
+		'Álbuns incríveis de 2025 que só descobri depois de publicar minha lista original.'
 	);
 	for (const { year } of years.years) {
 		assert.ok(en.lateYearIntro(year).includes(String(year)), `${year} (en)`);
