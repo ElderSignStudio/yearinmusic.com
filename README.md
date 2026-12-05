@@ -119,6 +119,8 @@ npm run check:overrides -- 2023   # the year's ranked albums, then its late disc
 npm run lookup:album -- "<artist>" "<album>" --spotify <url> --apple <url>   # confirm a link
 ```
 
+**Adding a discovery.** Dan names the album (and, when he knows it, the year he discovered it and a remark); the full step-by-step procedure, including what to stop and ask about, is in `CLAUDE.md` under "Adding late discoveries".
+
 ```sh
 # 1. Research (writes nothing): original release year, RYM page, Apple Music page, cover URL,
 #    Spotify/Bandcamp links, and whether the album is already on the site.
@@ -135,12 +137,12 @@ npm run add:late-discovery -- --artist "…" --album "…" --year 2018 \
   --discovered 2026 --comment-en "…" --comment-pt "…"   # only when Dan gave them
 
 # 3. Check
-npm test && npm run lint && npm run check && npm run build
+npm test && npm run check:overrides -- late && npm run lint && npm run check && npm run build
 ```
 
 `--dry-run` validates without writing. The add script refuses an album that is already ranked, a bonus album or an earlier discovery, a release year without a published edition, and (through `--rating`) an album rated below 5.0. RateYourMusic cannot be read by a script, so RYM genres (and an RYM page nobody supplied) are looked up by web search; without them the genre line is omitted and the artwork links to an RYM search. Spotify has no keyless search either: a web search limited to `open.spotify.com` finds the album page, and the lookup's `--spotify` confirms it. A cover file named after the artist alone is accepted only for that artist's first late discovery. Never guess a discovery year or write a comment on Dan's behalf. To correct an entry, edit the JSON; to remove one, delete its record and cover. The full editorial rules are in `CLAUDE.md`.
 
 ## Notes
 
-- SvelteKit 3: `#lib/...` imports of TS modules need a file extension; param matchers live in `src/params.ts` via `defineParams`; `browser` comes from `$app/env`.
-- 2023, 2024 and 2025 are published from real imported data. Earlier years are listed as coming soon until imported.
+- SvelteKit 3: `#lib/...` imports of TS modules need a file extension; param matchers live in `src/params.js` via `defineParams` (plain JS on purpose: the build imports it with bare Node, and Cloudflare's Node 22.17 cannot load a `.ts` file; reproduce that build locally with `NODE_OPTIONS=--no-experimental-strip-types npm run build`); `browser` comes from `$app/env`.
+- Every year from 2016 to 2026 is published from real imported data. A year registered in the archive without data would be listed as coming soon.
