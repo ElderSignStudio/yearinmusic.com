@@ -11,6 +11,8 @@ npm run preview  # serve ./build (restart after rebuilding)
 npm run check    # svelte-check
 npm run lint     # prettier + eslint
 npm test         # node:test regression tests (tests/), e.g. the statistics denominator rule
+npm run lookup:album -- "<artist>" "<album>"   # research an album for Late Discoveries (read-only)
+npm run add:late-discovery -- --artist … --album … --year …   # add it (see below)
 npm run format
 ```
 
@@ -24,7 +26,7 @@ Each year chooses its own accent via `theme.accent`; everything else comes from 
 
 ## Structure
 
-- `src/routes/` — `/` (newest year) and `/[year=year]`, both rendering `YearPage`.
+- `src/routes/` — `/` (newest year) and `/[year=year]`, both rendering `YearPage`; `/stats`, `/late-discoveries` and special editions (`/[edition=edition]`).
 - `src/lib/components/` — hero, intro, stats, ranking (winner / featured / list), playlist, archive, chrome.
 - `src/lib/i18n/` — `locale.svelte.ts` (locale state, `?lang` parsing, localized links, localStorage) and `translations.ts` (UI strings). Precedence: URL `?lang` › saved preference › English. Metadata/Open Graph stays English even for `?lang=pt-BR` links.
 - `src/lib/data/years/` — one file per year plus the registry.
@@ -87,7 +89,60 @@ The source of truth for each year is a RateYourMusic list page saved from the br
 
 **Saved RYM pages can contain your logged-in session (tokens, account details, inline scripts).** The whole `imports/` folder is git-ignored for that reason. Do not commit those files or share them unnecessarily.
 
+## Late discoveries
+
+Amazing albums from a published year that Dan found after publishing that year's list. **Every late discovery is an album Dan rated 5.0 on RateYourMusic** ("Amazing" / "Incríveis"): a permanent editorial rule, not a default. The rating is implied, so it is never stored or passed in; the add script refuses an album Dan rated lower (`--rating 4.5` stops it), and `npm test` rejects a record whose `rating` is anything but 5. Rows show no rating (like ranked rows): the year section's introduction ("Amazing albums from 2018 that I only discovered after publishing my original list.") and the `/late-discoveries` introduction ("All are rated 5.0 on RYM (Amazing).") say it once. A rating, never a rank: late discoveries never get a ranking position or numeral and never join the Top N; each appears in a "Late discoveries" section on its release year's page and on `/late-discoveries`, most recently added first.
+
+Everything comes from one file, `src/lib/data/lateDiscoveries.json`; covers sit with the year's artwork at `static/artwork/<year>/<artist-album>.webp`. The section, the header link and the stats switches appear with the first entry.
+
+**Statistics.** Each statistics section that late discoveries can change has its own "Include late discoveries" switch beside its heading, affecting only that section. On `/stats` (the collection as it stands now) the switches start on; on a year page (the year as published) the switch starts off. Both defaults are `LATE_DISCOVERIES_COUNTED_BY_DEFAULT` in `src/lib/utils/lateDiscoveries.ts`. A section shows the switch only when it has a discovery to count (on a year page, only years with discoveries). Counted, each discovery is one more album rated 5.0 under its release year: albums rated and the 5.0 and 4.0+ counts rise by one, and every share is over the stated total plus the discoveries counted (still never the bucket sum). A note under the figures names the original lists' total ("Original lists: 1,276 albums rated."), and on a year page the comparison with the previous year stays between the original lists. On `/stats` the switches cover the big picture, great-or-better by year, Amazing by year, the rating profile, genres, and repeat appearances when a discovery's artist is among the twelve shown. Albums rated by year (listening), the busiest year, winners and Top 5 counts never change and have no switch. Bonus albums stay outside the statistics.
+
+**Streaming links.** A late discovery's record in `lateDiscoveries.json` is its manual override layer, the equivalent of `src/lib/data/years/manual/<year>.ts`: no generated file sits beneath it and no script rewrites it (`import:rym` and `enrich:artwork` never read it; `add:late-discovery` only appends new records). To supply or correct a link, edit the record by hand:
+
+```jsonc
+{
+	"slug": "willow-empathogen",
+	"artist": "WILLOW",
+	"album": "Empathogen",
+	// …
+	"spotifyUrl": "https://open.spotify.com/album/5jsfwcWxZIPtF5aaWx0mlL",
+	"appleMusicUrl": "https://music.apple.com/gb/album/empathogen/1737442320",
+	"bandcampUrl": "https://….bandcamp.com/album/…" // optional, no fallback
+}
+```
+
+Use exact album pages (`open.spotify.com/album/…`, `music.apple.com/…/album/…`, never `geo.music.apple.com`). A missing field falls back to a search link, `null` hides the service, and each service is resolved on its own. The file is strict JSON: the comments above are only for illustration. Then check the links exactly as for a year (`npm test` also rejects malformed URLs):
+
+```sh
+npm run check:overrides -- late   # every late discovery
+npm run check:overrides -- 2023   # the year's ranked albums, then its late discoveries
+npm run lookup:album -- "<artist>" "<album>" --spotify <url> --apple <url>   # confirm a link
+```
+
+**Adding a discovery.** Dan names the album (and, when he knows it, the year he discovered it and a remark); the full step-by-step procedure, including what to stop and ask about, is in `CLAUDE.md` under "Adding late discoveries".
+
+```sh
+# 1. Research (writes nothing): original release year, RYM page, Apple Music page, cover URL,
+#    Spotify/Bandcamp links, and whether the album is already on the site.
+#    --rym, --spotify and --apple check links that are already known.
+npm run lookup:album -- "All Traps on Earth" "A Drop of Light" --rym <url> --spotify <url>
+
+# 2. Add. Only --artist, --album, --year and a cover are required; leave out what is unknown.
+#    No rating to give: every late discovery is rated 5.0.
+#    The cover is taken from "imports/artwork/Late Discoveries/" (a file named after the
+#    artist or the album) unless --artwork names a file or URL.
+npm run add:late-discovery -- --artist "…" --album "…" --year 2018 \
+  --genres "Genre A, Genre B" --rym <url> --spotify <url|none> --apple <url|none> \
+  --bandcamp <url> --artwork <file|url> \
+  --discovered 2026 --comment-en "…" --comment-pt "…"   # only when Dan gave them
+
+# 3. Check
+npm test && npm run check:overrides -- late && npm run lint && npm run check && npm run build
+```
+
+`--dry-run` validates without writing. The add script refuses an album that is already ranked, a bonus album or an earlier discovery, a release year without a published edition, and (through `--rating`) an album rated below 5.0. RateYourMusic cannot be read by a script, so RYM genres (and an RYM page nobody supplied) are looked up by web search; without them the genre line is omitted and the artwork links to an RYM search. Spotify has no keyless search either: a web search limited to `open.spotify.com` finds the album page, and the lookup's `--spotify` confirms it. A cover file named after the artist alone is accepted only for that artist's first late discovery. Never guess a discovery year or write a comment on Dan's behalf. To correct an entry, edit the JSON; to remove one, delete its record and cover. The full editorial rules are in `CLAUDE.md`.
+
 ## Notes
 
-- SvelteKit 3: `#lib/...` imports of TS modules need a file extension; param matchers live in `src/params.ts` via `defineParams`; `browser` comes from `$app/env`.
-- 2023, 2024 and 2025 are published from real imported data. Earlier years are listed as coming soon until imported.
+- SvelteKit 3: `#lib/...` imports of TS modules need a file extension; param matchers live in `src/params.js` via `defineParams` (plain JS on purpose: the build imports it with bare Node, and Cloudflare's Node 22.17 cannot load a `.ts` file; reproduce that build locally with `NODE_OPTIONS=--no-experimental-strip-types npm run build`); `browser` comes from `$app/env`.
+- Every year from 2016 to 2026 is published from real imported data. A year registered in the archive without data would be listed as coming soon.

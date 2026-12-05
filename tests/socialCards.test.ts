@@ -7,7 +7,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { after, before, test } from 'node:test';
 import { contentVersion } from '../scripts/lib/contentVersion.ts';
 import manifest from '../src/lib/data/socialCards.json' with { type: 'json' };
-import { siteModules, type SiteModules } from './siteModules.ts';
+import { siteModules, type SiteModules } from '../scripts/lib/siteModules.ts';
 
 type SeoModule = typeof import('../src/lib/seo.ts');
 type YearsModule = typeof import('../src/lib/data/years/index.ts');
@@ -51,7 +51,8 @@ test('every card on disk is in the manifest, and every page has both formats', a
 	const pages = [
 		...years.years.map((y) => String(y.year)),
 		...special.specialEditions.map((e) => e.slug),
-		'stats'
+		'stats',
+		'late-discoveries'
 	];
 	for (const name of pages) {
 		assert.ok(versions[`${name}.jpg`], `${name}.jpg missing`);
@@ -73,11 +74,21 @@ test('year metadata versions both images and keeps the page URL clean', () => {
 	}
 });
 
-test('stats and special-edition metadata are versioned the same way', () => {
+test('stats, late-discoveries and special-edition metadata are versioned the same way', () => {
 	const stats = seo.statsMeta({ yearCount: years.years.length }, undefined);
 	assert.equal(stats.image, `${ORIGIN}/social/stats-square.jpg?v=${versions['stats-square.jpg']}`);
 	assert.equal(stats.twitterImage, `${ORIGIN}/social/stats.jpg?v=${versions['stats.jpg']}`);
 	assert.equal(stats.url, `${ORIGIN}/stats`);
+	const late = seo.lateDiscoveriesMeta(undefined);
+	assert.equal(
+		late.image,
+		`${ORIGIN}/social/late-discoveries-square.jpg?v=${versions['late-discoveries-square.jpg']}`
+	);
+	assert.equal(
+		late.twitterImage,
+		`${ORIGIN}/social/late-discoveries.jpg?v=${versions['late-discoveries.jpg']}`
+	);
+	assert.equal(late.url, `${ORIGIN}/late-discoveries`);
 	for (const edition of special.specialEditions) {
 		const meta = seo.specialEditionMeta(edition);
 		const name = edition.slug;

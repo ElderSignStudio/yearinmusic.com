@@ -3,6 +3,7 @@
 	import { SITE_AUTHOR } from '#lib/site.js';
 	import { locale } from '#lib/i18n/locale.svelte.js';
 	import { formatPercent } from '#lib/utils/format.js';
+	import { LATE_DISCOVERIES_COUNTED_BY_DEFAULT } from '#lib/utils/lateDiscoveries.js';
 	import Section from '../Section.svelte';
 	import RatingDistribution from '../RatingDistribution.svelte';
 	import BigPicture from './BigPicture.svelte';
@@ -12,9 +13,59 @@
 	import GenreBars from './GenreBars.svelte';
 	import Winners from './Winners.svelte';
 	import Callout from './Callout.svelte';
+	import Collection from './Collection.svelte';
+	import LateNote from '../LateNote.svelte';
 
-	let { stats }: { stats: AcrossYearsStatistics } = $props();
+	interface Props {
+		/** The statistics of the original lists alone. */
+		stats: AcrossYearsStatistics;
+		/** The same with the late discoveries counted, when there are any. */
+		withLateDiscoveries?: AcrossYearsStatistics;
+	}
+
+	let { stats, withLateDiscoveries: withLate }: Props = $props();
 	const t = $derived(locale.t);
+
+	/** Enough repeat artists to show real repetition without listing every pair. */
+	const ARTISTS_SHOWN = 12;
+	const GENRES_SHOWN = 12;
+
+	// Every section that can count the late discoveries has its own switch, on by default
+	// (the collection as it stands now), and reads `withLate` or `stats` by that switch alone.
+	// Listening by year and the winners are history and ranking: they always read the
+	// original lists and have no switch.
+	const on: boolean = LATE_DISCOVERIES_COUNTED_BY_DEFAULT.acrossYears;
+	const include = $state({
+		bigPicture: on,
+		greatShare: on,
+		amazing: on,
+		profile: on,
+		artists: on,
+		genres: on
+	});
+	type LateSection = keyof typeof include;
+	// A switch is offered only where counting the discoveries changes what the section shows.
+	const lateCount = $derived(withLate?.lateDiscoveryCount ?? 0);
+	const applies = $derived<Record<LateSection, boolean>>({
+		bigPicture: lateCount > 0,
+		greatShare: lateCount > 0,
+		amazing: lateCount > 0,
+		profile: lateCount > 0,
+		artists:
+			withLate?.recurringArtists.slice(0, ARTISTS_SHOWN).some((a) => a.lateDiscoveries > 0) ??
+			false,
+		genres: lateCount > 0
+	});
+	const view = (section: LateSection) =>
+		include[section] && applies[section] && withLate ? withLate : stats;
+
+	const bigPicture = $derived(view('bigPicture'));
+	const greatView = $derived(view('greatShare'));
+	const amazingView = $derived(view('amazing'));
+	const profile = $derived(view('profile'));
+	const artistsView = $derived(view('artists'));
+	const genresView = $derived(view('genres'));
+	const countsLate = $derived(genresView.lateDiscoveryCount > 0);
 
 	const listened = $derived(
 		stats.perYear.map((y) => ({
@@ -26,7 +77,7 @@
 		}))
 	);
 	const greatShare = $derived(
-		stats.perYear.map((y) => ({
+		greatView.perYear.map((y) => ({
 			year: y.year,
 			share: y.greatOrBetter.share,
 			accent: y.accent,
@@ -35,7 +86,7 @@
 		}))
 	);
 	const amazing = $derived(
-		stats.perYear.map((y) => ({
+		amazingView.perYear.map((y) => ({
 			year: y.year,
 			value: y.amazing,
 			accent: y.accent,
@@ -43,12 +94,13 @@
 			description: t.amazingIn(y.year, y.amazing)
 		}))
 	);
-	// Enough to show real repetition without listing every pair.
-	const recurring = $derived(stats.recurringArtists.slice(0, 12));
-	const genres = $derived(stats.genres.slice(0, 12));
+	const recurring = $derived(artistsView.recurringArtists.slice(0, ARTISTS_SHOWN));
+	const genres = $derived(genresView.genres.slice(0, GENRES_SHOWN));
 
-	// Callout copy: facts from the helper, sentences from the locale templates.
+	// Callout copy: facts from the helper, sentences from the locale templates. Each callout
+	// reads the statistics of the section it sits in.
 	const h = $derived(stats.highlights);
+	const high = $derived(greatView.highlights);
 	const yearList = (items: { year: number }[]) => t.joinList(items.map((i) => String(i.year)));
 	const pct = (share: number) => formatPercent(share, locale.current);
 	const mostActiveCopy = $derived(
@@ -57,23 +109,48 @@
 			: t.mostActiveCopy(String(h.mostActive.items[0].year), h.mostActive.total)
 	);
 	const strongestCopy = $derived(
-		h.strongest.tied
-			? t.strongestTieCopy(yearList(h.strongest.items), pct(h.strongest.share))
-			: t.strongestCopy(String(h.strongest.items[0].year), pct(h.strongest.share))
+		high.strongest.tied
+			? t.strongestTieCopy(yearList(high.strongest.items), pct(high.strongest.share))
+			: t.strongestCopy(String(high.strongest.items[0].year), pct(high.strongest.share))
 	);
 	const toughestCopy = $derived(
-		h.toughest.tied
-			? t.toughestTieCopy(yearList(h.toughest.items), pct(h.toughest.share))
-			: t.toughestCopy(String(h.toughest.items[0].year), pct(h.toughest.share))
+		high.toughest.tied
+			? t.toughestTieCopy(yearList(high.toughest.items), pct(high.toughest.share))
+			: t.toughestCopy(String(high.toughest.items[0].year), pct(high.toughest.share))
 	);
 	// Every year sharing one rate would make "high and low" meaningless; skip it then.
-	const showHighLow = $derived(h.strongest.share !== h.toughest.share);
-	const topGenreCopy = $derived(
-		h.topGenre &&
-			(h.topGenre.tied
-				? t.topGenreTieCopy(t.joinList(h.topGenre.items.map((g) => g.genre)), h.topGenre.albums)
-				: t.topGenreCopy(h.topGenre.items[0].genre, h.topGenre.albums))
+	const showHighLow = $derived(high.strongest.share !== high.toughest.share);
+	const number = (n: number) => n.toLocaleString(locale.current);
+	const profileLede = $derived(
+		profile.lateDiscoveryCount
+			? t.profileLedeCombined(
+					number(profile.ratedAlbumCount),
+					number(profile.totalAlbumsRated),
+					profile.lateDiscoveryCount
+				)
+			: t.profileLede(number(profile.totalAlbumsRated))
 	);
+	const soundLede = $derived(
+		countsLate
+			? t.soundLedeCombined(
+					genresView.collectionAlbumCount,
+					genresView.rankedAlbumCount,
+					genresView.lateDiscoveryCount
+				)
+			: t.soundLede(genresView.rankedAlbumCount)
+	);
+	const topGenre = $derived(genresView.highlights.topGenre);
+	const topGenreCopy = $derived.by(() => {
+		if (!topGenre) return undefined;
+		const names = t.joinList(topGenre.items.map((g) => g.genre));
+		if (countsLate)
+			return topGenre.tied
+				? t.topGenreCombinedTieCopy(names, topGenre.albums)
+				: t.topGenreCombinedCopy(names, topGenre.albums);
+		return topGenre.tied
+			? t.topGenreTieCopy(names, topGenre.albums)
+			: t.topGenreCopy(names, topGenre.albums);
+	});
 </script>
 
 <section class="relative isolate overflow-hidden">
@@ -94,8 +171,14 @@
 	</div>
 </section>
 
-<Section id="big-picture" kicker={t.bigPictureKicker} srTitle={t.bigPictureKicker}>
-	<BigPicture {stats} />
+<Section
+	id="big-picture"
+	kicker={t.bigPictureKicker}
+	srTitle={t.bigPictureKicker}
+	bind:includeLate={include.bigPicture}
+	lateApplies={applies.bigPicture}
+>
+	<BigPicture stats={bigPicture} />
 </Section>
 
 <Section id="listened" kicker={t.byYearKicker} title={t.listenedTitle}>
@@ -106,38 +189,72 @@
 	<Callout kicker={t.mostActiveKicker}>{mostActiveCopy}</Callout>
 </Section>
 
-<Section id="great-or-better" kicker={t.byYearKicker} title={t.greatShareTitle}>
+<Section
+	id="great-or-better"
+	kicker={t.byYearKicker}
+	title={t.greatShareTitle}
+	bind:includeLate={include.greatShare}
+	lateApplies={applies.greatShare}
+>
 	<p class="mt-4 text-lg text-ink-muted">{t.greatShareLede}</p>
 	<div class="mt-12 max-w-[52rem]">
 		<ShareLine points={greatShare} title={t.greatShareTitle} />
 	</div>
+	{#if greatView.lateDiscoveryCount}
+		<LateNote text={t.lateRatedNote(greatView.lateDiscoveryCount)} />
+	{/if}
 	{#if showHighLow}
 		<Callout kicker={t.highLowKicker}>{strongestCopy} {toughestCopy}</Callout>
 	{/if}
 </Section>
 
-<Section id="amazing" kicker={t.rarestKicker} title={t.amazingTitle}>
+<Section
+	id="amazing"
+	kicker={t.rarestKicker}
+	title={t.amazingTitle}
+	bind:includeLate={include.amazing}
+	lateApplies={applies.amazing}
+>
 	<p class="mt-4 text-lg text-ink-muted">{t.amazingLede}</p>
 	<div class="mt-10 max-w-[52rem]">
 		<YearColumns points={amazing} title={t.amazingTitle} trackClass="h-24 md:h-32" />
 	</div>
+	{#if amazingView.lateDiscoveryCount}
+		<LateNote text={t.lateRatedNote(amazingView.lateDiscoveryCount)} />
+	{/if}
 </Section>
 
-<Section id="profile" kicker={t.allYearsKicker} title={t.profileTitle}>
-	<p class="mt-4 text-lg text-ink-muted">
-		{t.profileLede(stats.totalAlbumsRated.toLocaleString(locale.current))}
-	</p>
+<Section
+	id="profile"
+	kicker={t.allYearsKicker}
+	title={t.profileTitle}
+	bind:includeLate={include.profile}
+	lateApplies={applies.profile}
+>
+	<p class="mt-4 text-lg text-pretty text-ink-muted">{profileLede}</p>
 	<div class="mt-8 max-w-[52rem]">
 		<RatingDistribution
-			buckets={stats.cumulativeDistribution}
-			total={stats.totalAlbumsRated}
+			buckets={profile.cumulativeDistribution}
+			total={profile.ratedAlbumCount}
 			titleClass="sr-only"
 		/>
 	</div>
 </Section>
 
+{#if withLate}
+	<Section id="collection" kicker={t.collectionKicker} srTitle={t.collectionKicker}>
+		<Collection stats={withLate} />
+	</Section>
+{/if}
+
 {#if recurring.length}
-	<Section id="artists" kicker={t.artistsKicker} title={t.recurringTitle}>
+	<Section
+		id="artists"
+		kicker={t.artistsKicker}
+		title={t.recurringTitle}
+		bind:includeLate={include.artists}
+		lateApplies={applies.artists}
+	>
 		<p class="mt-4 text-lg text-ink-muted">{t.recurringLede}</p>
 		<div class="mt-10 max-w-[60rem]">
 			<RecurringArtists artists={recurring} />
@@ -145,8 +262,14 @@
 	</Section>
 {/if}
 
-<Section id="genres" kicker={t.genresKicker} title={t.soundTitle}>
-	<p class="mt-4 text-lg text-ink-muted">{t.soundLede(stats.rankedAlbumCount)}</p>
+<Section
+	id="genres"
+	kicker={t.genresKicker}
+	title={t.soundTitle}
+	bind:includeLate={include.genres}
+	lateApplies={applies.genres}
+>
+	<p class="mt-4 text-lg text-pretty text-ink-muted">{soundLede}</p>
 	<div class="mt-8 max-w-[52rem]">
 		<GenreBars {genres} />
 	</div>

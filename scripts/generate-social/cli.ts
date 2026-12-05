@@ -12,6 +12,7 @@
  *                                    content, recomposed for the square
  *   static/social/{year}.jpg         1200×630 twitter:image / large previews
  *   static/social/stats(-square).jpg the same pair for /stats
+ *   static/social/late-discoveries(-square).jpg  and for /late-discoveries
  *   static/special/{slug}.jpg        a special edition's square cover (its page artwork)
  *   static/social/{slug}(-square).jpg and its share cards
  *
@@ -70,6 +71,8 @@ interface SiteCopy {
 	specialEdition: string;
 	songsKicker: string;
 	oneSongPerArtist: string;
+	lateTitle: string;
+	lateCardLine: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -159,7 +162,9 @@ async function loadProductionData(): Promise<ProductionData> {
 				author: site.SITE_AUTHOR,
 				specialEdition: t.specialEditionKicker,
 				songsKicker: t.songsKicker,
-				oneSongPerArtist: t.oneSongPerArtist
+				oneSongPerArtist: t.oneSongPerArtist,
+				lateTitle: t.lateMetaTitle,
+				lateCardLine: t.lateCardLine
 			}
 		};
 	} finally {
@@ -629,6 +634,62 @@ async function renderSpecialEdition(
 }
 
 // ---------------------------------------------------------------------------
+// Late Discoveries
+
+/**
+ * The share cards of /late-discoveries: the page's name over every year's hero collage,
+ * blurred into one texture. They say nothing about how many discoveries there are or
+ * which, so adding a discovery never makes them stale; like the stats cards they follow
+ * the published years and are rendered on every run.
+ */
+async function renderLateDiscoveries(
+	years: readonly YearData[],
+	stats: AcrossYearsStatistics,
+	copy: SiteCopy,
+	sharp: SharpModule
+): Promise<void> {
+	const collages = [...years]
+		.filter((y) => y.heroCollage)
+		.sort((a, b) => a.year - b.year)
+		.map((y) => path.join(projectRoot, 'static', y.heroCollage!));
+	const mosaic = await collageMosaic(collages, SQUARE, sharp);
+	const card: CardText = {
+		accent: TOKENS.accent,
+		kicker: copy.siteName,
+		display: copy.lateTitle,
+		displaySize: 470,
+		subtitle: copy.lateCardLine,
+		byline: copy.author,
+		meta: `${stats.firstYear}–${stats.latestYear}`
+	};
+
+	const squareFile = path.join(OUTPUT_DIR, 'late-discoveries-square.jpg');
+	const squareSize = await writeJpeg(
+		sharp(mosaic).composite([{ input: await squareOverlaySvg(card, sharp) }]),
+		squareFile
+	);
+	console.log(
+		`late-discoveries: square → ${path.relative(projectRoot, squareFile)} (${Math.round(squareSize / 1024)} KB)`
+	);
+
+	// The landscape overlay sets its display line at a fixed size; a title is wider than a
+	// year, so fit it to the content width first.
+	const probe = 200;
+	const ink = await measureInk(card.display, probe, sharp);
+	const displaySize = Math.min(184, Math.floor((probe * (WIDTH - 2 * MARGIN)) / ink.width));
+	const landscapeFile = path.join(OUTPUT_DIR, 'late-discoveries.jpg');
+	const landscapeSize = await writeJpeg(
+		sharp(mosaic)
+			.resize(WIDTH, HEIGHT, { fit: 'cover' })
+			.composite([{ input: overlaySvg({ ...card, displaySize }) }]),
+		landscapeFile
+	);
+	console.log(
+		`late-discoveries: ${card.display} · ${card.meta} → ${path.relative(projectRoot, landscapeFile)} (${Math.round(landscapeSize / 1024)} KB)`
+	);
+}
+
+// ---------------------------------------------------------------------------
 // Manifest
 
 /**
@@ -644,7 +705,8 @@ async function writeManifest(
 	const names = [
 		...years.map((y) => String(y.year)).sort(),
 		...editions.map((e) => e.slug),
-		'stats'
+		'stats',
+		'late-discoveries'
 	].flatMap((name) => [name, `${name}-square`]);
 	const versions: Record<string, string> = {};
 	for (const name of names) {
@@ -682,6 +744,7 @@ async function main() {
 	}
 	await renderStatsSquare(stats, copy, sharp);
 	await renderStatsCard(stats, copy, sharp);
+	await renderLateDiscoveries(years, stats, copy, sharp);
 	console.log(`manifest → ${await writeManifest(years, editions)}`);
 }
 

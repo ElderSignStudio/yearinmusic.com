@@ -137,5 +137,20 @@ export function statsMeta(
 	};
 }
 
+/** Metadata for the Late Discoveries page. */
+export function lateDiscoveriesMeta(fallbackImage: string | undefined): PageMeta {
+	const locale = META_LOCALE;
+	const t = translations[locale];
+	return {
+		title: `${t.siteName} — ${t.lateMetaTitle}`,
+		description: t.lateDescription,
+		url: absoluteUrl('/late-discoveries'),
+		...socialImage('late-discoveries', undefined, fallbackImage),
+		...localeMeta(locale),
+		siteName: t.siteName,
+		author: SITE_AUTHOR
+	};
+}
+
 /** Whether absolute URLs are available (needed for valid canonical/og:url tags). */
 export const hasSiteUrl = SITE_URL !== '';

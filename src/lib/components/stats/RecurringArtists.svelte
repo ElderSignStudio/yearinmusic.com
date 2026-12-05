@@ -8,7 +8,8 @@
 </script>
 
 <!--
-	Typographic list: profile image, name, count, the years as links, Top 5 tally when any.
+	Typographic list: profile image, name, count, the years as links, how many of the
+	appearances are late discoveries (when they are counted), Top 5 tally when any.
 	The image is decorative (the heading beside it is the name), so it has an empty alt.
 -->
 <ol class="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:gap-y-10">
@@ -41,6 +42,9 @@
 						<a href={locale.href(`/${year}`)} class="quiet-link">{year}</a>
 					{/each}
 				</p>
+				{#if artist.lateDiscoveries}
+					<p class="mt-1.5 text-xs text-ink-muted">{t.includingLate(artist.lateDiscoveries)}</p>
+				{/if}
 				{#if artist.topFiveAppearances}
 					<p class="mt-1.5 kicker text-year">{t.topFiveTimes(artist.topFiveAppearances)}</p>
 				{/if}

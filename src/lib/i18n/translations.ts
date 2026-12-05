@@ -85,8 +85,8 @@ const ptBR = {
 	archiveTitle: 'O arquivo',
 	archiveLink: 'Arquivo',
 	statsLink: 'Estatísticas',
-	/** Header label on phones, where the full word would crowd the bar. */
-	statsLinkShort: 'Números',
+	/** Accessible name of the phone header's menu toggle. */
+	menuLabel: 'Menu',
 	acrossTitle: 'Ao longo dos anos',
 	/** Title-case variant for the document title and social previews. */
 	acrossMetaTitle: 'Ao longo dos anos',
@@ -142,6 +142,34 @@ const ptBR = {
 	soundTitle: 'O som dos anos',
 	soundLede: (albums: number) => `Gêneros principais dos ${albums} álbuns ranqueados.`,
 	albumsCount: (n: number) => (n === 1 ? '1 álbum' : `${n} álbuns`),
+	collectionKicker: 'A coleção',
+	rankedAlbumsLabel: 'Álbuns ranqueados',
+	collectionCountedLabel: 'Na coleção',
+	includeLateDiscoveries: 'Incluir descobertas tardias',
+	collectionNote:
+		'As estatísticas que podem contar as descobertas tardias têm uma chave própria, ligada por padrão. Contada, cada descoberta entra uma vez, no seu ano de lançamento: como um álbum com nota 5,0 e entre os artistas e os gêneros. As seções sem chave sempre refletem as listas originais.',
+	lateRatedNote: (n: number) =>
+		n === 1
+			? 'Inclui 1 descoberta tardia: um álbum com nota 5,0, avaliado depois da publicação da lista daquele ano e contado no seu ano de lançamento.'
+			: `Inclui ${n} descobertas tardias: álbuns com nota 5,0, avaliados depois da publicação da lista de cada ano e contados no seu ano de lançamento.`,
+	originalListsTotal: (total: string) => `Listas originais: ${total} álbuns avaliados.`,
+	lateRatedYearNote: (n: number) =>
+		n === 1
+			? 'Inclui 1 descoberta tardia: um álbum com nota 5,0, avaliado depois da publicação desta lista.'
+			: `Inclui ${n} descobertas tardias: álbuns com nota 5,0, avaliados depois da publicação desta lista.`,
+	originalListTotal: (total: number, comparison?: string) =>
+		`Lista original: ${total} álbuns avaliados${comparison ? ` (${comparison})` : ''}.`,
+	profileLedeCombined: (total: string, original: string, late: number) =>
+		`Todas as notas dadas a ${total} álbuns: ${original} das listas originais e ${late === 1 ? '1 descoberta tardia, avaliada' : `${late} descobertas tardias, avaliadas`} depois com nota 5,0.`,
+	lateByReleaseYear: 'Por ano de lançamento',
+	includingLate: (n: number) =>
+		n === 1 ? 'inclui 1 descoberta tardia' : `inclui ${n} descobertas tardias`,
+	soundLedeCombined: (total: number, ranked: number, late: number) =>
+		`Gêneros principais de ${total} álbuns: ${ranked} ranqueados e ${late === 1 ? '1 descoberta tardia' : `${late} descobertas tardias`}.`,
+	topGenreCombinedCopy: (genre: string, albums: number) =>
+		`${genre} apareceu em ${albums} álbuns, contando as descobertas tardias, mais do que qualquer outro gênero principal.`,
+	topGenreCombinedTieCopy: (genres: string, albums: number) =>
+		`${genres} empataram como os gêneros principais mais frequentes, em ${albums} álbuns cada, contando as descobertas tardias.`,
 	winnersKicker: 'O nº 1 de cada ano',
 	winnersTitle: 'Os vencedores',
 	openYear: (year: number) => `Abrir ${year}`,
@@ -173,7 +201,32 @@ const ptBR = {
 	exploreCollection: 'Explorar a coleção',
 	latestYear: 'Ano mais recente',
 	playlistEmbedTitleNamed: (name: string) => `Playlist no Spotify: ${name}`,
-	specialCoverAlt: (range: string, title: string) => `Capa da edição especial ${range}: ${title}`
+	specialCoverAlt: (range: string, title: string) => `Capa da edição especial ${range}: ${title}`,
+	lateLink: 'Descobertas tardias',
+	lateKicker: 'Depois da lista',
+	lateTitle: 'Descobertas tardias',
+	/** Title-case variant for the document title and social previews. */
+	lateMetaTitle: 'Descobertas Tardias',
+	lateYearIntro: (year: number) =>
+		`Álbuns incríveis de ${year} que só descobri depois de publicar minha lista original.`,
+	lateListLabel: 'Descobertas tardias',
+	allLateDiscoveries: 'Todas as descobertas tardias',
+	discoveredIn: (year: number) => `Descoberto em ${year}`,
+	lateTagline: 'As listas estão congeladas no tempo. As descobertas nunca param.',
+	/** The second sentence of the tagline, alone, for the share cards. */
+	lateCardLine: 'As descobertas nunca param',
+	lateExplainer:
+		'Os álbuns abaixo são descobertas que fiz depois de publicar as respectivas listas anuais. Todos receberam nota 5,0 no RYM (Incríveis).',
+	lateDescription:
+		'Álbuns incríveis que só descobri depois de publicar a lista de cada ano. As listas estão congeladas no tempo. As descobertas nunca param.',
+	lateCount: (n: number) => (n === 1 ? '1 descoberta tardia' : `${n} descobertas tardias`),
+	lateCollectionKicker: 'As descobertas',
+	filterReleaseYear: 'Ano de lançamento',
+	filterDiscoveredYear: 'Ano da descoberta',
+	filterAll: 'Todos',
+	lateEmpty: 'Nenhuma descoberta tardia por enquanto.',
+	lateNoMatch: 'Nenhuma descoberta tardia com esses filtros.',
+	clearFilters: 'Limpar filtros'
 };
 
 type Dictionary = typeof ptBR;
@@ -205,7 +258,7 @@ const en: Dictionary = {
 	archiveTitle: 'The archive',
 	archiveLink: 'Archive',
 	statsLink: 'Stats',
-	statsLinkShort: 'Stats',
+	menuLabel: 'Menu',
 	acrossTitle: 'Across the years',
 	acrossMetaTitle: 'Across the Years',
 	acrossTagline: (years) =>
@@ -255,6 +308,33 @@ const en: Dictionary = {
 	soundTitle: 'The sound of the years',
 	soundLede: (albums) => `Primary genres across the ${albums} ranked albums.`,
 	albumsCount: (n) => (n === 1 ? '1 album' : `${n} albums`),
+	collectionKicker: 'The collection',
+	rankedAlbumsLabel: 'Ranked albums',
+	collectionCountedLabel: 'In the collection',
+	includeLateDiscoveries: 'Include late discoveries',
+	collectionNote:
+		'Statistics that can count late discoveries have their own switch, on by default. Counted, each discovery appears once, under its release year: as an album rated 5.0 and among the artists and genres. Sections without a switch always reflect the original lists.',
+	lateRatedNote: (n) =>
+		n === 1
+			? "Includes 1 late discovery: an album rated 5.0 after its year's list was published, counted under its release year."
+			: `Includes ${n} late discoveries: albums rated 5.0 after their year's list was published, counted under their release year.`,
+	originalListsTotal: (total) => `Original lists: ${total} albums rated.`,
+	lateRatedYearNote: (n) =>
+		n === 1
+			? 'Includes 1 late discovery: an album rated 5.0 after this list was published.'
+			: `Includes ${n} late discoveries: albums rated 5.0 after this list was published.`,
+	originalListTotal: (total, comparison) =>
+		`Original list: ${total} albums rated${comparison ? ` (${comparison})` : ''}.`,
+	profileLedeCombined: (total, original, late) =>
+		`Every rating given to ${total} albums: ${original} from the original lists and ${late === 1 ? '1 late discovery' : `${late} late discoveries`} rated 5.0 afterwards.`,
+	lateByReleaseYear: 'By release year',
+	includingLate: (n) => (n === 1 ? 'incl. 1 late discovery' : `incl. ${n} late discoveries`),
+	soundLedeCombined: (total, ranked, late) =>
+		`Primary genres across ${total} albums: ${ranked} ranked and ${late === 1 ? '1 late discovery' : `${late} late discoveries`}.`,
+	topGenreCombinedCopy: (genre, albums) =>
+		`${genre} appeared on ${albums} albums, late discoveries included, more than any other primary genre.`,
+	topGenreCombinedTieCopy: (genres, albums) =>
+		`${genres} tied as the most frequent primary genres, on ${albums} albums each, late discoveries included.`,
 	winnersKicker: "Every year's #1",
 	winnersTitle: 'The winners',
 	openYear: (year) => `Open ${year}`,
@@ -285,7 +365,30 @@ const en: Dictionary = {
 	exploreCollection: 'Explore the collection',
 	latestYear: 'Latest year',
 	playlistEmbedTitleNamed: (name) => `Spotify playlist: ${name}`,
-	specialCoverAlt: (range, title) => `Cover of the ${range} special edition: ${title}`
+	specialCoverAlt: (range, title) => `Cover of the ${range} special edition: ${title}`,
+	lateLink: 'Late discoveries',
+	lateKicker: 'After the list',
+	lateTitle: 'Late discoveries',
+	lateMetaTitle: 'Late Discoveries',
+	lateYearIntro: (year) =>
+		`Amazing albums from ${year} that I only discovered after publishing my original list.`,
+	lateListLabel: 'Late discoveries',
+	allLateDiscoveries: 'All late discoveries',
+	discoveredIn: (year) => `Discovered in ${year}`,
+	lateTagline: 'The lists are frozen in time. The discoveries never stop.',
+	lateCardLine: 'The discoveries never stop',
+	lateExplainer:
+		'The albums below are ones I only discovered after publishing their respective annual lists. All are rated 5.0 on RYM (Amazing).',
+	lateDescription:
+		"Amazing albums I only discovered after publishing each year's list. The lists are frozen in time. The discoveries never stop.",
+	lateCount: (n) => (n === 1 ? '1 late discovery' : `${n} late discoveries`),
+	lateCollectionKicker: 'The discoveries',
+	filterReleaseYear: 'Release year',
+	filterDiscoveredYear: 'Year discovered',
+	filterAll: 'All',
+	lateEmpty: 'No late discoveries yet.',
+	lateNoMatch: 'No late discoveries match these filters.',
+	clearFilters: 'Clear filters'
 };
 
 export const translations: Record<Locale, Dictionary> = { 'pt-BR': ptBR, en };
