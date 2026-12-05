@@ -191,15 +191,23 @@ has no ranking, statistics or winner treatment.
 
 "The lists are frozen in time. The discoveries never stop."
 
-Late Discoveries (pt-BR: Descobertas Tardias) are great albums from an already published
+Late Discoveries (pt-BR: Descobertas Tardias) are amazing albums from an already published
 year that Dan only discovered after publishing that year's list. They are a permanent
 feature, kept apart from the rankings.
 
 ## Editorial rules
 
-- A published ranking, its bonus albums and its statistics are never changed by a late
-  discovery. A late discovery has no rank, never shows a ranking numeral and never joins
-  the Top N.
+- **Every late discovery is an album Dan rated 5.0 on RateYourMusic** ("Amazing" /
+  "Incríveis"). This is a permanent editorial rule, not a default: the rating is implied
+  (`LATE_DISCOVERY_RATING` in `src/lib/utils/lateDiscoveries.ts`), never stored per record
+  and never asked for. An album Dan rated lower is not a late discovery: the add script
+  refuses it through `--rating`, and validation rejects a record whose `rating` is anything
+  but 5.
+- A rating, never a rank. A published ranking, its bonus albums and its original
+  statistics are never changed by a late discovery. A late discovery has no rank, never
+  receives a retrospective ranking position, never shows a ranking numeral and never joins
+  the Top N. Its row shows five stars and "5.0" (`LateRating`) where a ranked row shows its
+  numeral.
 - It is filed under its **original release year**, which must be a published edition, and
   appears in that year's "Late discoveries" section (below the original selections, above
   the playlist) and on `/late-discoveries`. Both read the same record.
@@ -222,20 +230,43 @@ feature, kept apart from the rankings.
   rules (ordering, duplicate detection, validation) are in `src/lib/utils/lateDiscoveries.ts`.
 - Covers live with the year's other artwork: `static/artwork/{releaseYear}/{slug}.webp`.
   They are referenced only from the JSON, so they are not orphans.
-- Links resolve like a ranked album's: exact link › search fallback; `null` hides a service.
-  Without an RYM page the artwork links to an RYM search.
-- The year section, the header link to `/late-discoveries` and the collection section of
-  `/stats` appear with the first discovery and disappear with the last. Below `md` the
-  header then puts its section links on a second row.
-- Statistics: `getAcrossYearsStatistics(years, lateDiscoveries)` counts discoveries only in
-  the statistics that describe the featured album collection: repeat artists (appearances
-  and years, never Top 5 placements) and genre frequencies, with the collection counts
-  (ranked, late, combined) shown beside the "Include late discoveries" switch, on by
-  default. Per release year the section keeps the original list and the additions apart
-  ("2018 Top 20 + 1") and never shows a merged yearly total. Albums rated, rating shares
-  and distribution, yearly totals, Top N, Top 5 counts and winners always come from the
-  original lists. Bonus albums stay outside these statistics, as before. The site has no
-  country statistic.
+- **Streaming links:** the record itself is the manual layer, the equivalent of
+  `src/lib/data/years/manual/{year}.ts`. Nothing generated sits beneath it and no script
+  rewrites it (`import:rym` and `enrich:artwork` never read it; `add:late-discovery` only
+  appends new records), so a hand-edited `spotifyUrl`, `appleMusicUrl` or `bandcampUrl`
+  always wins and survives every later run. Links resolve like a ranked album's: exact
+  link › search fallback; `null` hides a service. Without an RYM page the artwork links to
+  an RYM search. `npm run check:overrides -- late` reports every discovery's links (exact,
+  search fallback or hidden, and malformed URLs); `-- {year}` reports the year's ranked
+  albums and then its discoveries. `npm test` rejects malformed URLs too.
+- The year section, the header link to `/late-discoveries` and the statistics switches
+  appear with the first discovery and disappear with the last. Below `md` the header then
+  puts its section links on a second row.
+- Statistics: `getAcrossYearsStatistics(years, lateDiscoveries)` and
+  `getYearStatistics(year, count)` count each discovery once, under its release year:
+  - as **one more album rated 5.0**: albums rated (`ratedAlbumCount` = stated total +
+    discoveries), the 5.0 and 4.0+ counts, their shares and the distribution's 5.0 bucket
+    (`withLateDiscoveries`; a year without a 5.0 bucket gets one). The denominator is the
+    stated total plus the discoveries counted, never the bucket sum;
+  - in the **collection**: repeat artists (appearances and years, never Top 5 placements)
+    and genre frequencies, over ranked + late albums;
+  - **never** in listening or ranking: the stated totals (`totalAlbumsRated`, per year and
+    overall), albums rated by year, the busiest year, the comparison with the previous
+    year, Top N, Top 5 counts and winners always come from the original lists. Bonus albums
+    stay outside the statistics. The site has no country or average-rating statistic.
+- **Section switches:** each statistics section that discoveries can change has its own
+  "Include late discoveries" switch (`LateSwitch`, rendered by `Section` through
+  `bind:includeLate` and `lateApplies`) beside its heading, on by default, affecting only
+  that section. It appears only when counting changes what the section shows: on `/stats`
+  the big picture, great-or-better by year, Amazing by year, the rating profile and genres
+  while there is a discovery, and repeat appearances only when one of the twelve artists
+  shown has a discovery; on a year page, only for a year with discoveries. Albums rated
+  by year, winners and the Collection section have no switch. With a switch on, a
+  `LateNote` under the figures says what is counted and names the original total
+  ("Original lists: 1,276 albums rated."; on a year page "Original list: 96 albums rated
+  (-15 vs. 2017)."), so no figure reads as if the album was discovered or rated in its
+  release year. The Collection section explains the rule and keeps the original list and
+  the additions apart per release year ("2018 Top 20 + 1"), never a merged yearly total.
 - The `/late-discoveries` share cards name no album and no count, so adding a discovery
   does not require `npm run generate:social`.
 
@@ -254,8 +285,10 @@ Dan adds them with plain requests, for example "Add these Late Discoveries: 2018
    taken for the album. MusicBrainz is often busy; run the lookup again if it could not be
    reached.
 2. **Stop and tell Dan** when the album is already featured, when its release year has no
-   published edition, or when the year Dan gave disagrees with the original release year.
-   When Dan gave no year, use the original release year the metadata establishes.
+   published edition, when the year Dan gave disagrees with the original release year, or
+   when Dan mentions a rating below 5.0 (it cannot be a late discovery). When Dan gave no
+   year, use the original release year the metadata establishes. Never ask for a rating:
+   5.0 is implied.
 3. **What a script cannot read:**
    - _RateYourMusic_ refuses automated requests; do not fetch its pages by script, directly
      or through an archive. Take the album page from Dan or a web search, and the primary
@@ -281,19 +314,21 @@ Dan adds them with plain requests, for example "Add these Late Discoveries: 2018
    required; `--genres "A, B"`, `--rym`, `--spotify`, `--apple` and `--artwork <file|url>`
    carry what was confirmed; `--discovered <year>` and `--comment-en` / `--comment-pt` only
    when Dan gave them. `--bandcamp` is for an album the streaming services do not carry,
-   or when Dan asks for it. It validates everything, stores the cover and appends the
-   record; `--dry-run` previews.
+   or when Dan asks for it. There is no rating to pass; `--rating <n>` only checks a rating
+   Dan stated and refuses anything below 5.0. It validates everything, stores the cover and
+   appends the record; `--dry-run` previews.
 7. **Verify:** `npm test` (validates the file and the covers, that each discovery counts
-   once under its release year, and that statistics outside the collection are untouched),
-   `npm run lint`, `npm run check`, build. Look at `/{year}#late-discoveries`,
-   `/late-discoveries` (both filters) and the collection section of `/stats` (switch on
-   and off), on a phone width too. When a discovery brings an artist into the twelve
+   once under its release year as one album rated 5.0, and that listening and ranking
+   statistics are untouched), `npm run check:overrides -- late`, `npm run lint`,
+   `npm run check`, build. Look at `/{year}#late-discoveries`, the year's statistics,
+   `/late-discoveries` (both filters) and `/stats` (each section's switch on and off), on a
+   phone width too. When a discovery brings an artist into the twelve
    repeat artists shown on `/stats`, add their image with `npm run add:artist-image`.
 8. **Commit** the JSON and the cover(s). Do not push or deploy.
 
 To correct a discovery (a link, a discovery year or comment Dan gives later), edit its
-record in the JSON by hand. To remove one, delete the record and its cover. `npm test`
-checks the result either way.
+record in the JSON by hand; for links, run `npm run check:overrides -- late` afterwards. To
+remove one, delete the record and its cover. `npm test` checks the result either way.
 
 ---
 
@@ -495,6 +530,9 @@ Every rating percentage is `bucket count / stated total albums rated`. The total
 the yearly source is authoritative and the bucket counts are authoritative as written; when
 they disagree, keep both, warn in diagnostics, and never normalize the buckets or substitute
 their sum for the denominator (`src/lib/utils/ratingShares.ts`, covered by `npm test`).
+When a section counts late discoveries, each adds one album to the 5.0 bucket and one to
+the denominator: `(bucket count + discoveries) / (stated total + discoveries)`, still never
+the bucket sum. The stated total itself never changes (see Late Discoveries).
 
 The rating distribution should use lightweight horizontal bars created with HTML/CSS/Tailwind.
 

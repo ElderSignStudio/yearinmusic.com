@@ -2,8 +2,9 @@ import type { AlbumEntry, Localized } from './year.js';
 
 /**
  * A late discovery as stored in `src/lib/data/lateDiscoveries.json`: an album from a
- * published year that Dan only found after that year's list was published. It is never
- * ranked and never changes the original list; it is filed under its release year.
+ * published year that Dan only found after that year's list was published, and rated 5.0.
+ * It is never ranked and never changes the original list; it is filed under its release
+ * year. The rating is not stored: every late discovery is rated `LATE_DISCOVERY_RATING`.
  *
  * Written by `npm run add:late-discovery`; safe to edit by hand afterwards (a comment
  * or a discovery year added later, an exact streaming link).

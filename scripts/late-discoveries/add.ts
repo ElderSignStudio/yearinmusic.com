@@ -3,8 +3,12 @@
  *
  * Adds one album to src/lib/data/lateDiscoveries.json, the single source behind the
  * "Late discoveries" section of its annual page, the /late-discoveries page and the
- * collection statistics. It never touches a ranking, and it refuses an album the site
- * already features (in a ranking, as a bonus album or as an earlier discovery).
+ * statistics. It never touches a ranking, and it refuses an album the site already
+ * features (in a ranking, as a bonus album or as an earlier discovery).
+ *
+ * Every late discovery is an album Dan rated 5.0: the rating is implied, never stored,
+ * and never needs to be given. `--rating` exists only as a guard: anything below 5.0 is
+ * refused, because such an album is not a late discovery.
  *
  *   --year <yyyy>            original release year; must be a published edition
  *   --genres "A, B"          RateYourMusic primary genres, as written on RYM
@@ -17,6 +21,7 @@
  *   --discovered <yyyy>      the year Dan discovered it, only when he said so
  *   --comment-en "<text>"    Dan's own remark, both languages together, only when he
  *   --comment-pt "<text>"    wrote one
+ *   --rating <n>             optional check of Dan's RYM rating; only 5.0 is accepted
  *   --added <yyyy-mm-dd>     date added to the site (default: today)
  *   --dry-run                validate and report, write nothing
  *
@@ -39,7 +44,11 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import prettier from 'prettier';
 import type { LateDiscoveryRecord } from '../../src/lib/types/lateDiscovery.ts';
-import { artworkPathFor, validateLateDiscoveries } from '../../src/lib/utils/lateDiscoveries.ts';
+import {
+	artworkPathFor,
+	LATE_DISCOVERY_RATING,
+	validateLateDiscoveries
+} from '../../src/lib/utils/lateDiscoveries.ts';
 import { albumSlug } from '../../src/lib/utils/slug.ts';
 import {
 	HIGH_RES_EDGE,
@@ -60,7 +69,7 @@ import { siteModules } from '../lib/siteModules.ts';
 const DATA_FILE = path.join(projectRoot, 'src', 'lib', 'data', 'lateDiscoveries.json');
 const USER_AGENT = 'yearinmusic-site-builder/1.0';
 const USAGE =
-	'Usage: npm run add:late-discovery -- --artist "<artist>" --album "<album>" --year <release year> [--genres "A, B"] [--rym <url>] [--spotify <url|none>] [--apple <url|none>] [--bandcamp <url>] [--artwork <file|url>] [--discovered <year>] [--comment-en "<text>" --comment-pt "<text>"] [--added <yyyy-mm-dd>] [--dry-run]';
+	'Usage: npm run add:late-discovery -- --artist "<artist>" --album "<album>" --year <release year> [--genres "A, B"] [--rym <url>] [--spotify <url|none>] [--apple <url|none>] [--bandcamp <url>] [--artwork <file|url>] [--discovered <year>] [--comment-en "<text>" --comment-pt "<text>"] [--rating 5] [--added <yyyy-mm-dd>] [--dry-run]';
 
 type YearsModule = typeof import('../../src/lib/data/years/index.ts');
 
@@ -79,6 +88,7 @@ function readOptions() {
 			discovered: { type: 'string' },
 			'comment-en': { type: 'string' },
 			'comment-pt': { type: 'string' },
+			rating: { type: 'string' },
 			added: { type: 'string' },
 			'dry-run': { type: 'boolean', default: false }
 		}
@@ -117,6 +127,16 @@ function serviceLink(
 ): string | null | undefined {
 	if (value === undefined || value.trim() === '') return undefined;
 	return value.trim().toLowerCase() === 'none' ? null : clean(value);
+}
+
+/** Refuses any rating but 5.0: only albums rated 5.0 become late discoveries. */
+function checkRating(value: string | undefined, label: string): void {
+	if (value === undefined || value.trim() === '') return;
+	const rating = Number(value.trim().replace(',', '.'));
+	if (rating !== LATE_DISCOVERY_RATING)
+		throw new Error(
+			`${label} is rated ${value.trim()}. Late discoveries are only albums rated ${LATE_DISCOVERY_RATING.toFixed(1)} on RateYourMusic, so it is not added.`
+		);
 }
 
 function today(): string {
@@ -234,6 +254,7 @@ async function main() {
 	const album = options.album?.trim();
 	if (!artist || !album || !options.year) throw new Error(USAGE);
 
+	checkRating(options.rating, `${artist} — ${album}`);
 	const releaseYear = wholeYear(options.year, '--year');
 	const slug = albumSlug(artist, album);
 	const commentEn = options['comment-en']?.trim();
@@ -292,6 +313,7 @@ async function main() {
 			`  slug        ${slug}`,
 			`  cover       ${coverLine}`,
 			`  genres      ${record.primaryGenres.join(' · ') || 'none given (the line is simply omitted)'}`,
+			`  rating      ${LATE_DISCOVERY_RATING.toFixed(1)} (every late discovery; not stored)`,
 			`  RYM         ${record.rymUrl ?? 'not given: the artwork links to an RYM search'}`,
 			`  Spotify     ${link(record.spotifyUrl, 'not given: search link')}`,
 			`  Apple Music ${link(record.appleMusicUrl, 'not given: search link')}`,

@@ -468,7 +468,7 @@ async function main() {
 			apple?.artworkUrl ? `--artwork ${quote(apple.artworkUrl)}` : ''
 		].filter(Boolean);
 		console.log(
-			`\nSuggested (add --genres "A, B" from the RYM page; add --discovered and the comment options only when Dan gave them; drop --artwork when Dan supplied a cover in imports/artwork/):\n${command.join(' \\\n  ')}`
+			`\nSuggested, for an album Dan rated 5.0 (add --genres "A, B" from the RYM page; add --discovered and the comment options only when Dan gave them; drop --artwork when Dan supplied a cover in imports/artwork/):\n${command.join(' \\\n  ')}`
 		);
 	}
 }

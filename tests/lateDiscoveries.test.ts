@@ -1,7 +1,7 @@
 /**
- * Late Discoveries: the rules of the data (ordering, validation, duplicates), how a stored
- * record becomes an album entry, what the discoveries may and may not change in the
- * statistics, and the soundness of the file the site actually ships.
+ * Late Discoveries: the rules of the data (ordering, validation, duplicates, the 5.0 rule),
+ * how a stored record becomes an album entry, what the discoveries may and may not change
+ * in the statistics, and the soundness of the file the site actually ships.
  */
 import assert from 'node:assert/strict';
 import { access } from 'node:fs/promises';
@@ -10,6 +10,7 @@ import records from '../src/lib/data/lateDiscoveries.json' with { type: 'json' }
 import type { LateDiscovery, LateDiscoveryRecord } from '../src/lib/types/lateDiscovery.ts';
 import {
 	byMostRecentlyAdded,
+	LATE_DISCOVERY_RATING,
 	validateLateDiscoveries,
 	type PublishedYearRef
 } from '../src/lib/utils/lateDiscoveries.ts';
@@ -18,6 +19,7 @@ import { siteModules, type SiteModules } from '../scripts/lib/siteModules.ts';
 type YearsModule = typeof import('../src/lib/data/years/index.ts');
 type AcrossYearsModule = typeof import('../src/lib/data/years/acrossYears.ts');
 type LateModule = typeof import('../src/lib/data/lateDiscoveries.ts');
+type StatisticsModule = typeof import('../src/lib/data/years/statistics.ts');
 
 const stored = records as LateDiscoveryRecord[];
 
@@ -136,6 +138,16 @@ test('links must be exact album pages, and genres a clean list', () => {
 	assert.match(problemsOf(record({ primaryGenres: ['Art Rock', 'Art Rock'] }))[0], /twice/);
 });
 
+test('every late discovery is rated 5.0: the rating is implied, and a lower one is refused', () => {
+	assert.equal(LATE_DISCOVERY_RATING, 5);
+	const rated = (rating: unknown) => ({ ...record(), rating }) as LateDiscoveryRecord;
+	assert.deepEqual(problemsOf(record()), [], 'no rating stored: 5.0 is implied');
+	assert.deepEqual(problemsOf(rated(5)), [], 'restating the rule is harmless');
+	for (const rating of [4.5, 4, 0.5, '5.0', null]) {
+		assert.match(problemsOf(rated(rating)).join('\n'), /rated 5\.0/, String(rating));
+	}
+});
+
 test('an album already in a ranking or among the bonus albums cannot be a late discovery', () => {
 	const ranked = record({
 		slug: 'bjork-utopia',
@@ -187,12 +199,14 @@ let site: SiteModules;
 let years: YearsModule;
 let acrossYears: AcrossYearsModule;
 let late: LateModule;
+let statistics: StatisticsModule;
 
 before(async () => {
 	site = await siteModules();
 	years = await site.load<YearsModule>('/src/lib/data/years/index.ts');
 	acrossYears = await site.load<AcrossYearsModule>('/src/lib/data/years/acrossYears.ts');
 	late = await site.load<LateModule>('/src/lib/data/lateDiscoveries.ts');
+	statistics = await site.load<StatisticsModule>('/src/lib/data/years/statistics.ts');
 });
 
 after(() => site?.close());
@@ -292,7 +306,7 @@ function syntheticDiscoveries(): {
 	};
 }
 
-test('late discoveries never change a listening, rating or ranking statistic', () => {
+test('late discoveries never change a listening or ranking statistic', () => {
 	const original = acrossYears.getAcrossYearsStatistics(years.years)!;
 	const combined = acrossYears.getAcrossYearsStatistics(
 		years.years,
@@ -303,30 +317,25 @@ test('late discoveries never change a listening, rating or ranking statistic', (
 		'latestYear',
 		'yearCount',
 		'totalAlbumsRated',
-		'amazing',
-		'greatOrBetter',
-		'mostListenedYear',
-		'highestGreatOrBetterShareYear',
-		'cumulativeDistribution',
 		'rankedAlbumCount',
 		'winners'
 	] as const) {
-		const strip = (value: unknown) =>
-			JSON.parse(JSON.stringify(value, (k, v) => (k === 'lateDiscoveryCount' ? undefined : v)));
-		assert.deepEqual(strip(combined[key]), strip(original[key]), key);
+		assert.deepEqual(combined[key], original[key], key);
 	}
-	for (const key of ['mostActive', 'strongest', 'toughest'] as const) {
-		assert.deepEqual(
-			combined.highlights[key].items.map((y) => y.year),
-			original.highlights[key].items.map((y) => y.year),
-			key
-		);
-	}
-	// Per year, only the count of late discoveries may differ.
+	// The busiest year is the year with the most listening, whatever was discovered later.
+	assert.equal(combined.mostListenedYear.year, original.mostListenedYear.year);
 	assert.deepEqual(
-		combined.perYear.map((y) => ({ ...y, lateDiscoveryCount: 0 })),
-		original.perYear
+		combined.highlights.mostActive.items.map((y) => y.year),
+		original.highlights.mostActive.items.map((y) => y.year)
 	);
+	assert.equal(combined.highlights.mostActive.total, original.highlights.mostActive.total);
+	// Per year, the listening total and the lists are the original ones.
+	for (const point of combined.perYear) {
+		const before = original.perYear.find((y) => y.year === point.year)!;
+		assert.equal(point.totalAlbumsRated, before.totalAlbumsRated, `albums rated in ${point.year}`);
+		assert.equal(point.rankedCount, before.rankedCount, `ranked albums of ${point.year}`);
+		assert.equal(point.bonusCount, before.bonusCount, `bonus albums of ${point.year}`);
+	}
 	// Top 5 counts are ranking positions: no artist gains one.
 	const topFive = (stats: typeof original) =>
 		new Map(stats.recurringArtists.map((a) => [a.artist, a.topFiveAppearances]));
@@ -335,12 +344,103 @@ test('late discoveries never change a listening, rating or ranking statistic', (
 	}
 });
 
+test('counted, each late discovery is one more album rated 5.0 under its release year', () => {
+	const { discoveries } = syntheticDiscoveries();
+	const original = acrossYears.getAcrossYearsStatistics(years.years)!;
+	const combined = acrossYears.getAcrossYearsStatistics(years.years, discoveries)!;
+	const counted = 4; // the fifth is from a year with no edition
+
+	assert.equal(original.ratedAlbumCount, original.totalAlbumsRated);
+	assert.equal(combined.ratedAlbumCount, original.totalAlbumsRated + counted);
+	assert.equal(combined.amazing.count, original.amazing.count + counted);
+	assert.equal(combined.greatOrBetter.count, original.greatOrBetter.count + counted);
+	// Shares are over the rated albums counted: the stated totals plus the discoveries.
+	assert.equal(combined.amazing.share, combined.amazing.count / combined.ratedAlbumCount);
+	assert.equal(
+		combined.greatOrBetter.share,
+		combined.greatOrBetter.count / combined.ratedAlbumCount
+	);
+
+	// Only the 5.0 bucket of the distribution moves.
+	const bucket = (stats: typeof original, rating: number) =>
+		stats.cumulativeDistribution.find((b) => b.rating === rating)?.count ?? 0;
+	assert.equal(bucket(combined, 5), bucket(original, 5) + counted);
+	for (const b of original.cumulativeDistribution.filter((b) => b.rating !== 5)) {
+		assert.equal(bucket(combined, b.rating), b.count, `${b.rating} bucket`);
+	}
+
+	for (const point of combined.perYear) {
+		const before = original.perYear.find((y) => y.year === point.year)!;
+		const late = point.lateDiscoveryCount;
+		assert.equal(point.ratedAlbumCount, before.totalAlbumsRated + late, `rated in ${point.year}`);
+		assert.equal(point.amazing, before.amazing + late, `5.0 in ${point.year}`);
+		assert.equal(point.greatOrBetter.count, before.greatOrBetter.count + late);
+		if (late === 0) assert.deepEqual(point, before, `${point.year} has no discoveries`);
+	}
+});
+
+test('a year counts its discoveries in the 5.0 bucket, over its stated total plus the discoveries', () => {
+	const label = { en: 'x', 'pt-BR': 'x' };
+	const year = {
+		...years.years[0],
+		totalAlbumsRated: 100, // deliberately not the bucket sum (30)
+		ratingDistribution: [
+			{ rating: 4.5, label, count: 10 },
+			{ rating: 4, label, count: 20 }
+		]
+	};
+	const plain = statistics.deriveYearStatistics(year, 90);
+	assert.equal(plain.ratedAlbumCount, 100);
+	assert.equal(plain.lateDiscoveryCount, 0);
+	assert.deepEqual(plain.distribution, year.ratingDistribution);
+
+	const counted = statistics.deriveYearStatistics(year, 90, 2);
+	assert.equal(counted.totalAlbumsRated, 100, 'the stated total never changes');
+	assert.equal(counted.delta, 10, 'the comparison is between the original lists');
+	assert.equal(counted.ratedAlbumCount, 102, 'stated total + discoveries, never the bucket sum');
+	assert.equal(counted.lateDiscoveryCount, 2);
+	// A year without a 5.0 bucket gets one, in its place at the top.
+	assert.deepEqual(
+		counted.distribution.map((b) => [b.rating, b.count]),
+		[
+			[5, 2],
+			[4.5, 10],
+			[4, 20]
+		]
+	);
+	assert.deepEqual(counted.amazing, { count: 2, share: 2 / 102 });
+	assert.deepEqual(counted.greatOrBetter, { count: 32, share: 32 / 102 });
+
+	// A year with a 5.0 bucket adds to it.
+	const withFive = statistics.withLateDiscoveries(
+		[
+			{ rating: 5, label, count: 3 },
+			{ rating: 4, label, count: 7 }
+		],
+		1
+	);
+	assert.deepEqual(
+		withFive.map((b) => [b.rating, b.count]),
+		[
+			[5, 4],
+			[4, 7]
+		]
+	);
+	assert.deepEqual(
+		statistics.withLateDiscoveries(year.ratingDistribution, 0),
+		year.ratingDistribution
+	);
+});
+
 test('the published discoveries join the collection under their release year, once each', () => {
 	const original = acrossYears.getAcrossYearsStatistics(years.years)!;
 	const combined = acrossYears.getAcrossYearsStatistics(years.years, late.lateDiscoveries)!;
 
 	// The collection grows by exactly the discoveries; the lists they sit beside do not.
 	assert.equal(combined.lateDiscoveryCount, stored.length);
+	// Every discovery is one more album rated 5.0 (1,276 → 1,281 with the first five).
+	assert.equal(combined.ratedAlbumCount, original.totalAlbumsRated + stored.length);
+	assert.equal(combined.amazing.count, original.amazing.count + stored.length);
 	assert.equal(combined.rankedAlbumCount, original.rankedAlbumCount);
 	assert.equal(combined.collectionAlbumCount, original.rankedAlbumCount + stored.length);
 	assert.equal(combined.totalAlbumsRated, original.totalAlbumsRated);
@@ -357,6 +457,17 @@ test('the published discoveries join the collection under their release year, on
 		assert.equal(point.rankedCount, before.rankedCount, `ranked albums of ${point.year}`);
 		assert.equal(point.bonusCount, before.bonusCount, `bonus albums of ${point.year}`);
 		assert.equal(point.totalAlbumsRated, before.totalAlbumsRated, `albums rated in ${point.year}`);
+		assert.equal(point.ratedAlbumCount, before.totalAlbumsRated + point.lateDiscoveryCount);
+		assert.equal(point.amazing, before.amazing + point.lateDiscoveryCount);
+
+		// The year page counts the same albums the same way.
+		const data = years.years.find((y) => y.year === point.year)!;
+		const yearly = statistics.getYearStatistics(data, point.lateDiscoveryCount);
+		const plain = statistics.getYearStatistics(data);
+		assert.equal(yearly.ratedAlbumCount, point.ratedAlbumCount);
+		assert.equal(yearly.amazing.count, point.amazing);
+		assert.equal(yearly.totalAlbumsRated, plain.totalAlbumsRated);
+		assert.equal(yearly.delta, plain.delta, `comparison with the year before ${point.year}`);
 	}
 	assert.equal(
 		combined.perYear.reduce((sum, y) => sum + y.lateDiscoveryCount, 0),

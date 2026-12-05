@@ -91,9 +91,33 @@ The source of truth for each year is a RateYourMusic list page saved from the br
 
 ## Late discoveries
 
-Albums from a published year that Dan found after publishing that year's list. They never enter a ranking: each appears in a "Late discoveries" section on its release year's page and on `/late-discoveries`, most recently added first, and counts only in the collection statistics on `/stats` (repeat artists and genres, switchable with "Include late discoveries"). Ratings, yearly totals, Top 5 counts and winners always reflect the original lists.
+Amazing albums from a published year that Dan found after publishing that year's list. **Every late discovery is an album Dan rated 5.0 on RateYourMusic** ("Amazing" / "Incríveis"): a permanent editorial rule, not a default. The rating is implied, so it is never stored or passed in; the add script refuses an album Dan rated lower (`--rating 4.5` stops it), and `npm test` rejects a record whose `rating` is anything but 5. Each discovery shows five stars and "5.0" on its row: a rating, never a rank. Late discoveries never get a ranking position or numeral and never join the Top N; each appears in a "Late discoveries" section on its release year's page and on `/late-discoveries`, most recently added first.
 
-Everything comes from one file, `src/lib/data/lateDiscoveries.json`; covers sit with the year's artwork at `static/artwork/<year>/<artist-album>.webp`. The section, the header link and the stats switch appear with the first entry.
+Everything comes from one file, `src/lib/data/lateDiscoveries.json`; covers sit with the year's artwork at `static/artwork/<year>/<artist-album>.webp`. The section, the header link and the stats switches appear with the first entry.
+
+**Statistics.** Each statistics section that late discoveries can change has its own "Include late discoveries" switch beside its heading, on by default, affecting only that section. A section shows the switch only when it has a discovery to count (on a year page, only years with discoveries). Counted, each discovery is one more album rated 5.0 under its release year: albums rated and the 5.0 and 4.0+ counts rise by one, and every share is over the stated total plus the discoveries counted (still never the bucket sum). A note under the figures names the original lists' total ("Original lists: 1,276 albums rated."), and on a year page the comparison with the previous year stays between the original lists. On `/stats` the switches cover the big picture, great-or-better by year, Amazing by year, the rating profile, genres, and repeat appearances when a discovery's artist is among the twelve shown. Albums rated by year (listening), the busiest year, winners and Top 5 counts never change and have no switch. Bonus albums stay outside the statistics.
+
+**Streaming links.** A late discovery's record in `lateDiscoveries.json` is its manual override layer, the equivalent of `src/lib/data/years/manual/<year>.ts`: no generated file sits beneath it and no script rewrites it (`import:rym` and `enrich:artwork` never read it; `add:late-discovery` only appends new records). To supply or correct a link, edit the record by hand:
+
+```jsonc
+{
+	"slug": "willow-empathogen",
+	"artist": "WILLOW",
+	"album": "Empathogen",
+	// …
+	"spotifyUrl": "https://open.spotify.com/album/5jsfwcWxZIPtF5aaWx0mlL",
+	"appleMusicUrl": "https://music.apple.com/gb/album/empathogen/1737442320",
+	"bandcampUrl": "https://….bandcamp.com/album/…" // optional, no fallback
+}
+```
+
+Use exact album pages (`open.spotify.com/album/…`, `music.apple.com/…/album/…`, never `geo.music.apple.com`). A missing field falls back to a search link, `null` hides the service, and each service is resolved on its own. The file is strict JSON: the comments above are only for illustration. Then check the links exactly as for a year (`npm test` also rejects malformed URLs):
+
+```sh
+npm run check:overrides -- late   # every late discovery
+npm run check:overrides -- 2023   # the year's ranked albums, then its late discoveries
+npm run lookup:album -- "<artist>" "<album>" --spotify <url> --apple <url>   # confirm a link
+```
 
 ```sh
 # 1. Research (writes nothing): original release year, RYM page, Apple Music page, cover URL,
@@ -102,6 +126,7 @@ Everything comes from one file, `src/lib/data/lateDiscoveries.json`; covers sit 
 npm run lookup:album -- "All Traps on Earth" "A Drop of Light" --rym <url> --spotify <url>
 
 # 2. Add. Only --artist, --album, --year and a cover are required; leave out what is unknown.
+#    No rating to give: every late discovery is rated 5.0.
 #    The cover is taken from "imports/artwork/Late Discoveries/" (a file named after the
 #    artist or the album) unless --artwork names a file or URL.
 npm run add:late-discovery -- --artist "…" --album "…" --year 2018 \
@@ -113,7 +138,7 @@ npm run add:late-discovery -- --artist "…" --album "…" --year 2018 \
 npm test && npm run lint && npm run check && npm run build
 ```
 
-`--dry-run` validates without writing. The add script refuses an album that is already ranked, a bonus album or an earlier discovery, and a release year without a published edition. RateYourMusic cannot be read by a script, so RYM genres (and an RYM page nobody supplied) are looked up by web search; without them the genre line is omitted and the artwork links to an RYM search. Spotify has no keyless search either: a web search limited to `open.spotify.com` finds the album page, and the lookup's `--spotify` confirms it. A cover file named after the artist alone is accepted only for that artist's first late discovery. Never guess a discovery year or write a comment on Dan's behalf. To correct an entry, edit the JSON; to remove one, delete its record and cover. The full editorial rules are in `CLAUDE.md`.
+`--dry-run` validates without writing. The add script refuses an album that is already ranked, a bonus album or an earlier discovery, a release year without a published edition, and (through `--rating`) an album rated below 5.0. RateYourMusic cannot be read by a script, so RYM genres (and an RYM page nobody supplied) are looked up by web search; without them the genre line is omitted and the artwork links to an RYM search. Spotify has no keyless search either: a web search limited to `open.spotify.com` finds the album page, and the lookup's `--spotify` confirms it. A cover file named after the artist alone is accepted only for that artist's first late discovery. Never guess a discovery year or write a comment on Dan's behalf. To correct an entry, edit the JSON; to remove one, delete its record and cover. The full editorial rules are in `CLAUDE.md`.
 
 ## Notes
 

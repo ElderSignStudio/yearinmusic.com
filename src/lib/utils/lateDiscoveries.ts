@@ -4,12 +4,20 @@
  * and `npm test` can run this file directly under Node.
  *
  * A late discovery is an album from a published year that Dan found after publishing
- * that year's list. It never enters a ranking and never duplicates an album the site
- * already features, in an original selection or as another discovery.
+ * that year's list and rated 5.0 on RateYourMusic. It never enters a ranking and never
+ * duplicates an album the site already features, in an original selection or as another
+ * discovery.
  */
 import type { LateDiscoveryRecord } from '../types/lateDiscovery.ts';
 import { invalidManualUrls } from './serviceLinks.ts';
 import { albumSlug } from './slug.ts';
+
+/**
+ * The rating of every late discovery. An editorial rule, not a default: only albums Dan
+ * rated 5.0 ("Amazing") become late discoveries, so the rating is never stored per record
+ * and a lower one is refused. A rating, never a rank: a discovery has no position.
+ */
+export const LATE_DISCOVERY_RATING = 5;
 
 /** Most recently added first; within one day, the entry written last comes first. */
 export function byMostRecentlyAdded<T extends { addedOn: string }>(items: readonly T[]): T[] {
@@ -148,6 +156,13 @@ export function validateLateDiscoveries(
 			if (!isFilled(record.comment?.en) || !isFilled(record.comment?.['pt-BR']))
 				fail('comment needs both an English and a Brazilian Portuguese text');
 		}
+
+		// The rating is implied, never stored; a hand-written one may only restate the rule.
+		const rating = (record as { rating?: unknown }).rating;
+		if (rating !== undefined && rating !== LATE_DISCOVERY_RATING)
+			fail(
+				`rating ${String(rating)}: every late discovery is an album rated ${LATE_DISCOVERY_RATING.toFixed(1)}, so this album cannot be one (leave the rating out)`
+			);
 
 		const featured = findFeaturedAlbum(record, years);
 		if (featured) fail(`is already featured as ${featured}; it cannot also be a late discovery`);

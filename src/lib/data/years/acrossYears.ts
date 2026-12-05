@@ -7,11 +7,16 @@
  * buckets (see `shareOfTotal`). Bonus albums are never counted in ranking-derived
  * statistics (recurring artists, Top 5 appearances, genres).
  *
- * Late discoveries are optional input. Passed in, they join only the statistics that
- * describe the featured album collection: repeat artists (as appearances and years, never
- * as Top 5 placements) and genre frequencies. Everything about listening and ranking
- * (albums rated, rating shares and distribution, per-year totals, winners, Top 5 counts)
- * is computed from the original lists alone and is identical with or without them.
+ * Late discoveries are optional input. Passed in, each one counts under its release year
+ * as an album rated 5.0 (the rule for every late discovery) and as part of the featured
+ * collection:
+ *   · ratings: rated-album counts (`ratedAlbumCount`), the 5.0 and 4.0+ counts and shares,
+ *     and the distribution, the denominator being the stated totals plus the discoveries;
+ *   · collection: repeat artists (as appearances and years, never as Top 5 placements)
+ *     and genre frequencies.
+ * Listening and ranking never change: the stated totals (`totalAlbumsRated`, per year and
+ * overall), the busiest year, winners and Top 5 counts come from the original lists alone.
+ * The page decides, section by section, which of the two sets of statistics to show.
  */
 import type { LateDiscovery } from '#lib/types/lateDiscovery.js';
 import type { Album, Localized, RatingBucket, YearData } from '#lib/types/year.js';
@@ -22,10 +27,13 @@ import { deriveYearStatistics, type CountShare } from './statistics.js';
 export interface YearPoint {
 	year: number;
 	accent: string;
+	/** The original list's stated total: the year's listening. Never includes late discoveries. */
 	totalAlbumsRated: number;
+	/** Albums whose ratings are counted: the stated total plus the late discoveries passed in. */
+	ratedAlbumCount: number;
 	/** Albums rated exactly 5.0. */
 	amazing: number;
-	/** Albums rated 4.0 or higher, with its share of the year's total. */
+	/** Albums rated 4.0 or higher, with its share of `ratedAlbumCount`. */
 	greatOrBetter: CountShare;
 	rankedCount: number;
 	bonusCount: number;
@@ -62,7 +70,7 @@ export interface Superlative<T> {
 
 /** Facts for the editorial callouts; the presentation layer turns them into sentences. */
 export interface Highlights {
-	/** Year(s) with the most albums rated. */
+	/** Year(s) with the most albums rated in the original lists. */
 	mostActive: Superlative<YearPoint> & { total: number };
 	/** Year(s) with the highest share rated 4.0 or higher. */
 	strongest: Superlative<YearPoint> & { share: number };
@@ -84,19 +92,22 @@ export interface AcrossYearsStatistics {
 	firstYear: number;
 	latestYear: number;
 	yearCount: number;
-	/** Sum of every year's official total. */
+	/** Sum of every year's official total: the original lists, never late discoveries. */
 	totalAlbumsRated: number;
+	/** Albums whose ratings are counted: `totalAlbumsRated` plus the late discoveries passed in. */
+	ratedAlbumCount: number;
+	/** Shares of `ratedAlbumCount`. */
 	amazing: CountShare;
 	greatOrBetter: CountShare;
 	/** Chronological, earliest first. */
 	perYear: YearPoint[];
 	mostListenedYear: YearPoint;
 	highestGreatOrBetterShareYear: YearPoint;
-	/** Highest rating first. Shares are computed against `totalAlbumsRated` and may not sum to 100%. */
+	/** Highest rating first. Shares are computed against `ratedAlbumCount` and may not sum to 100%. */
 	cumulativeDistribution: RatingBucket[];
 	/** Albums in the original rankings. Never includes bonus albums or late discoveries. */
 	rankedAlbumCount: number;
-	/** Late discoveries counted in the collection statistics; 0 when none were passed in. */
+	/** Late discoveries counted (in the ratings and the collection); 0 when none were passed in. */
 	lateDiscoveryCount: number;
 	/** The collection behind the artist and genre statistics: ranked albums plus late discoveries. */
 	collectionAlbumCount: number;
@@ -149,24 +160,35 @@ function artistKey(artist: string): string {
 	return artist.trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
-function toYearPoint(data: YearData, discoveries: readonly LateDiscovery[]): YearPoint {
-	const stats = deriveYearStatistics(data);
+interface YearRatings {
+	point: YearPoint;
+	distribution: RatingBucket[];
+}
+
+function yearRatings(data: YearData, discoveries: readonly LateDiscovery[]): YearRatings {
+	const late = discoveries.filter((d) => d.releaseYear === data.year).length;
+	const stats = deriveYearStatistics(data, undefined, late);
 	return {
-		year: data.year,
-		accent: data.theme.accent,
-		totalAlbumsRated: stats.totalAlbumsRated,
-		amazing: stats.amazing.count,
-		greatOrBetter: stats.greatOrBetter,
-		rankedCount: data.rankedAlbums.length,
-		bonusCount: data.bonusAlbums.length,
-		lateDiscoveryCount: discoveries.filter((d) => d.releaseYear === data.year).length
+		point: {
+			year: data.year,
+			accent: data.theme.accent,
+			totalAlbumsRated: stats.totalAlbumsRated,
+			ratedAlbumCount: stats.ratedAlbumCount,
+			amazing: stats.amazing.count,
+			greatOrBetter: stats.greatOrBetter,
+			rankedCount: data.rankedAlbums.length,
+			bonusCount: data.bonusAlbums.length,
+			lateDiscoveryCount: late
+		},
+		distribution: stats.distribution
 	};
 }
 
-function cumulativeDistribution(years: readonly YearData[]): RatingBucket[] {
+/** Each year's distribution (late discoveries already added), summed bucket by bucket. */
+function cumulativeDistribution(years: readonly YearRatings[]): RatingBucket[] {
 	const counts = new Map<number, { count: number; label: Localized }>();
 	for (const year of years) {
-		for (const bucket of year.ratingDistribution) {
+		for (const bucket of year.distribution) {
 			const entry = counts.get(bucket.rating) ?? { count: 0, label: ratingLabel(bucket.rating) };
 			entry.count += bucket.count;
 			counts.set(bucket.rating, entry);
@@ -239,8 +261,8 @@ function genreFrequencies(albums: readonly { primaryGenres: string[] }[]): Genre
 
 /**
  * `lateDiscoveries` is optional: omit it for the statistics of the original lists alone,
- * pass it to count the discoveries in the collection statistics (artists and genres).
- * Discoveries from a year that is not published are ignored.
+ * pass it to count the discoveries in the rating and collection statistics. Each counts
+ * once, under its release year; discoveries from a year that is not published are ignored.
  */
 export function getAcrossYearsStatistics(
 	published: readonly YearData[],
@@ -253,10 +275,12 @@ export function getAcrossYearsStatistics(
 	const discoveries = lateDiscoveries.filter((d) => publishedYears.has(d.releaseYear));
 	const rankedAlbums = years.flatMap((y) => y.rankedAlbums);
 
-	const perYear = years.map((y) => toYearPoint(y, discoveries));
+	const ratings = years.map((y) => yearRatings(y, discoveries));
+	const perYear = ratings.map((r) => r.point);
 	const genres = genreFrequencies([...rankedAlbums, ...discoveries]);
 	const artists = recurringArtists(years, discoveries);
 	const totalAlbumsRated = perYear.reduce((sum, y) => sum + y.totalAlbumsRated, 0);
+	const ratedAlbumCount = perYear.reduce((sum, y) => sum + y.ratedAlbumCount, 0);
 	const amazingCount = perYear.reduce((sum, y) => sum + y.amazing, 0);
 	const greatCount = perYear.reduce((sum, y) => sum + y.greatOrBetter.count, 0);
 	const rankedAlbumCount = rankedAlbums.length;
@@ -274,12 +298,13 @@ export function getAcrossYearsStatistics(
 		latestYear: years[years.length - 1].year,
 		yearCount: years.length,
 		totalAlbumsRated,
-		amazing: share(amazingCount, totalAlbumsRated),
-		greatOrBetter: share(greatCount, totalAlbumsRated),
+		ratedAlbumCount,
+		amazing: share(amazingCount, ratedAlbumCount),
+		greatOrBetter: share(greatCount, ratedAlbumCount),
 		perYear,
 		mostListenedYear,
 		highestGreatOrBetterShareYear,
-		cumulativeDistribution: cumulativeDistribution(years),
+		cumulativeDistribution: cumulativeDistribution(ratings),
 		rankedAlbumCount,
 		lateDiscoveryCount: discoveries.length,
 		collectionAlbumCount: rankedAlbumCount + discoveries.length,

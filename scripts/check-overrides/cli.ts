@@ -1,22 +1,82 @@
 /**
  * npm run check:overrides -- <year>
+ * npm run check:overrides -- late
  *
  * Reports how many streaming links for a year are exact (hand-supplied) versus
  * search fallbacks, and validates the hand-authored file against the generated data.
- * Read-only: never writes to src/lib/data/years/manual/.
+ * The late discoveries filed under the year follow, checked the same way; `late` checks
+ * every late discovery. A late discovery's links are hand-authored in its own record in
+ * src/lib/data/lateDiscoveries.json, which nothing regenerates.
+ * Read-only: never writes to src/lib/data/years/manual/ or lateDiscoveries.json.
  */
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { manualOverridesFor } from '../../src/lib/data/years/manual/index.ts';
+import type { LateDiscoveryRecord } from '../../src/lib/types/lateDiscovery.ts';
 import { invalidManualUrls, resolveServiceLinks } from '../../src/lib/utils/serviceLinks.ts';
-import { generatedPath, readGenerated } from '../lib/generated.ts';
+import {
+	appleMusicSearchUrl,
+	rymSearchUrl,
+	spotifySearchUrl
+} from '../../src/lib/utils/streaming.ts';
+import { generatedPath, projectRoot, readGenerated } from '../lib/generated.ts';
 
 const OK = '✓';
 const WARN = '⚠';
 const FAIL = '✗';
 
+const LATE_FILE = 'src/lib/data/lateDiscoveries.json';
+
+async function readLateDiscoveries(): Promise<LateDiscoveryRecord[]> {
+	return JSON.parse(
+		await readFile(path.join(projectRoot, LATE_FILE), 'utf8')
+	) as LateDiscoveryRecord[];
+}
+
+/**
+ * The late discoveries' links, resolved exactly as the site resolves them: the record's
+ * own link wins, a missing one falls back to a search, `null` hides the service.
+ */
+function lateReport(records: readonly LateDiscoveryRecord[], heading: string) {
+	const status = (link: { status: string } | undefined) =>
+		link ? (link.status === 'exact' ? 'exact' : 'search fallback') : 'hidden';
+	const problems: string[] = [];
+	const rows = records.map((record) => {
+		const name = `${record.releaseYear} ${record.artist} — ${record.album}`;
+		for (const p of invalidManualUrls(record)) problems.push(`${name}: ${p}`);
+		const links = resolveServiceLinks(
+			{
+				spotifyUrl: spotifySearchUrl(record.artist, record.album),
+				appleMusicUrl: appleMusicSearchUrl(record.artist, record.album)
+			},
+			record
+		);
+		const rym = record.rymUrl ? 'page' : `search (${rymSearchUrl(record.artist, record.album)})`;
+		return `${links.spotify?.status === 'exact' && links.appleMusic?.status === 'exact' ? OK : WARN} ${name}\n    Spotify ${status(links.spotify)} · Apple Music ${status(links.appleMusic)} · RYM ${rym}${links.bandcamp ? ' · Bandcamp' : ''}`;
+	});
+	const lines = [
+		'',
+		heading,
+		`Links live in each record of ${LATE_FILE} (nothing regenerates that file).`,
+		...(rows.length ? rows : ['None.']),
+		'',
+		`Invalid late-discovery URLs: ${problems.length} ${problems.length ? FAIL : OK}`,
+		...problems.map((p) => `${FAIL} ${p}`)
+	];
+	return { lines, problems: problems.length };
+}
+
 async function main() {
 	const arg = process.argv.slice(2).find((a) => !a.startsWith('--'));
+	if (arg === 'late') {
+		const report = lateReport(await readLateDiscoveries(), 'LATE DISCOVERIES — STREAMING LINKS');
+		console.log([...report.lines, ''].join('\n'));
+		process.exit(report.problems ? 1 : 0);
+	}
 	if (!arg || !/^\d{4}$/.test(arg)) {
-		console.error('Usage: npm run check:overrides -- <year>');
+		console.error(
+			'Usage: npm run check:overrides -- <year>   or   npm run check:overrides -- late'
+		);
 		process.exit(2);
 	}
 	const year = Number(arg);
@@ -100,9 +160,13 @@ async function main() {
 			'Albums without an override entry (fallback links are used):',
 			...missing.map((m) => `${WARN} ${m}`)
 		);
-	lines.push('');
+	const late = (await readLateDiscoveries()).filter((d) => d.releaseYear === year);
+	const lateLines = late.length
+		? lateReport(late, `Late discoveries filed under ${year}:`)
+		: { lines: [], problems: 0 };
+	lines.push(...lateLines.lines, '');
 	console.log(lines.join('\n'));
-	process.exit(problems.length || unknown.length ? 1 : 0);
+	process.exit(problems.length || unknown.length || lateLines.problems ? 1 : 0);
 }
 
 main().catch((error: unknown) => {

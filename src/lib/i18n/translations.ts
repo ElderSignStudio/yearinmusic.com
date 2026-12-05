@@ -144,10 +144,24 @@ const ptBR = {
 	albumsCount: (n: number) => (n === 1 ? '1 álbum' : `${n} álbuns`),
 	collectionKicker: 'A coleção',
 	rankedAlbumsLabel: 'Álbuns ranqueados',
-	collectionCountedLabel: 'Álbuns contados',
+	collectionCountedLabel: 'Na coleção',
 	includeLateDiscoveries: 'Incluir descobertas tardias',
 	collectionNote:
-		'Quando incluídas, as descobertas tardias contam para os artistas e os gêneros abaixo. Álbuns avaliados, notas, totais de cada ano, presenças no Top 5 e vencedores sempre refletem as listas originais.',
+		'As estatísticas que podem contar as descobertas tardias têm uma chave própria, ligada por padrão. Contada, cada descoberta entra uma vez, no seu ano de lançamento: como um álbum com nota 5,0 e entre os artistas e os gêneros. As seções sem chave sempre refletem as listas originais.',
+	lateRatedNote: (n: number) =>
+		n === 1
+			? 'Inclui 1 descoberta tardia: um álbum com nota 5,0, avaliado depois da publicação da lista daquele ano e contado no seu ano de lançamento.'
+			: `Inclui ${n} descobertas tardias: álbuns com nota 5,0, avaliados depois da publicação da lista de cada ano e contados no seu ano de lançamento.`,
+	originalListsTotal: (total: string) => `Listas originais: ${total} álbuns avaliados.`,
+	lateRatedYearNote: (n: number) =>
+		n === 1
+			? 'Inclui 1 descoberta tardia: um álbum com nota 5,0, avaliado depois da publicação desta lista.'
+			: `Inclui ${n} descobertas tardias: álbuns com nota 5,0, avaliados depois da publicação desta lista.`,
+	originalListTotal: (total: number, comparison?: string) =>
+		`Lista original: ${total} álbuns avaliados${comparison ? ` (${comparison})` : ''}.`,
+	profileLedeCombined: (total: string, original: string, late: number) =>
+		`Todas as notas dadas a ${total} álbuns: ${original} das listas originais e ${late === 1 ? '1 descoberta tardia, avaliada' : `${late} descobertas tardias, avaliadas`} depois com nota 5,0.`,
+	ratingOutOfFive: (rating: string) => `Nota ${rating} de 5`,
 	lateByReleaseYear: 'Por ano de lançamento',
 	includingLate: (n: number) =>
 		n === 1 ? 'inclui 1 descoberta tardia' : `inclui ${n} descobertas tardias`,
@@ -195,7 +209,7 @@ const ptBR = {
 	/** Title-case variant for the document title and social previews. */
 	lateMetaTitle: 'Descobertas Tardias',
 	lateYearIntro:
-		'Grandes álbuns deste ano que só descobri depois de publicar minha lista original. O ano acabou, mas as descobertas continuaram.',
+		'Álbuns incríveis deste ano que só descobri depois de publicar minha lista original. O ano acabou, mas as descobertas continuaram.',
 	lateListLabel: 'Descobertas tardias',
 	allLateDiscoveries: 'Todas as descobertas tardias',
 	discoveredIn: (year: number) => `Descoberto em ${year}`,
@@ -203,9 +217,9 @@ const ptBR = {
 	/** The second sentence of the tagline, alone, for the share cards. */
 	lateCardLine: 'As descobertas nunca param',
 	lateExplainer:
-		'Cada ranking anual continua exatamente como foi publicado. Estes são grandes álbuns que só descobri depois, guardados no ano em que foram lançados. Eles não têm posição no ranking e nunca alteram as listas originais.',
+		'Cada ranking anual continua exatamente como foi publicado. Estes são álbuns que só descobri depois, todos com nota 5,0: Incríveis. Cada um fica no ano em que foi lançado, com nota mas sem posição no ranking, e nunca altera a lista original.',
 	lateDescription:
-		'Grandes álbuns que só descobri depois de publicar a lista de cada ano. As listas estão congeladas no tempo. As descobertas nunca param.',
+		'Álbuns incríveis que só descobri depois de publicar a lista de cada ano. As listas estão congeladas no tempo. As descobertas nunca param.',
 	lateCount: (n: number) => (n === 1 ? '1 descoberta tardia' : `${n} descobertas tardias`),
 	lateCollectionKicker: 'As descobertas',
 	filterReleaseYear: 'Ano de lançamento',
@@ -297,10 +311,24 @@ const en: Dictionary = {
 	albumsCount: (n) => (n === 1 ? '1 album' : `${n} albums`),
 	collectionKicker: 'The collection',
 	rankedAlbumsLabel: 'Ranked albums',
-	collectionCountedLabel: 'Albums counted',
+	collectionCountedLabel: 'In the collection',
 	includeLateDiscoveries: 'Include late discoveries',
 	collectionNote:
-		'When included, late discoveries count toward the artists and genres below. Albums rated, ratings, yearly totals, Top 5 counts and winners always reflect the original lists.',
+		'Statistics that can count late discoveries have their own switch, on by default. Counted, each discovery appears once, under its release year: as an album rated 5.0 and among the artists and genres. Sections without a switch always reflect the original lists.',
+	lateRatedNote: (n) =>
+		n === 1
+			? "Includes 1 late discovery: an album rated 5.0 after its year's list was published, counted under its release year."
+			: `Includes ${n} late discoveries: albums rated 5.0 after their year's list was published, counted under their release year.`,
+	originalListsTotal: (total) => `Original lists: ${total} albums rated.`,
+	lateRatedYearNote: (n) =>
+		n === 1
+			? 'Includes 1 late discovery: an album rated 5.0 after this list was published.'
+			: `Includes ${n} late discoveries: albums rated 5.0 after this list was published.`,
+	originalListTotal: (total, comparison) =>
+		`Original list: ${total} albums rated${comparison ? ` (${comparison})` : ''}.`,
+	profileLedeCombined: (total, original, late) =>
+		`Every rating given to ${total} albums: ${original} from the original lists and ${late === 1 ? '1 late discovery' : `${late} late discoveries`} rated 5.0 afterwards.`,
+	ratingOutOfFive: (rating) => `Rated ${rating} out of 5`,
 	lateByReleaseYear: 'By release year',
 	includingLate: (n) => (n === 1 ? 'incl. 1 late discovery' : `incl. ${n} late discoveries`),
 	soundLedeCombined: (total, ranked, late) =>
@@ -345,16 +373,16 @@ const en: Dictionary = {
 	lateTitle: 'Late discoveries',
 	lateMetaTitle: 'Late Discoveries',
 	lateYearIntro:
-		"Great albums from this year that I only discovered after publishing my original list. The year ended, but the discoveries didn't.",
+		"Amazing albums from this year that I only discovered after publishing my original list. The year ended, but the discoveries didn't.",
 	lateListLabel: 'Late discoveries',
 	allLateDiscoveries: 'All late discoveries',
 	discoveredIn: (year) => `Discovered in ${year}`,
 	lateTagline: 'The lists are frozen in time. The discoveries never stop.',
 	lateCardLine: 'The discoveries never stop',
 	lateExplainer:
-		'Each yearly ranking stays exactly as it was published. These are great albums I only discovered afterwards, filed under the year they were released. They carry no rank and never change the original lists.',
+		'Each yearly ranking stays exactly as it was published. These are albums I only discovered afterwards, all rated 5.0: Amazing. Each is filed under the year it was released, rated but never ranked, and never changes the original list.',
 	lateDescription:
-		"Great albums I only discovered after publishing each year's list. The lists are frozen in time. The discoveries never stop.",
+		"Amazing albums I only discovered after publishing each year's list. The lists are frozen in time. The discoveries never stop.",
 	lateCount: (n) => (n === 1 ? '1 late discovery' : `${n} late discoveries`),
 	lateCollectionKicker: 'The discoveries',
 	filterReleaseYear: 'Release year',

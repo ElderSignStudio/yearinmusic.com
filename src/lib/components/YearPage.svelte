@@ -21,7 +21,10 @@
 <PageMeta {meta} />
 
 <YearHero {data} />
-<YearStats {data} />
+<!-- Keyed so the statistics' own switch starts on again on every year. -->
+{#key data.year}
+	<YearStats {data} lateDiscoveryCount={lateDiscoveries.length} />
+{/key}
 <AlbumRanking {data} />
 {#if lateDiscoveries.length}
 	<LateDiscoveriesSection discoveries={lateDiscoveries} />

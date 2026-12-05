@@ -8,8 +8,8 @@
 
 	// Static data: derived once at build time from every registered year.
 	const stats = getAcrossYearsStatistics(years);
-	// The same statistics with the late discoveries counted in the collection (artists and
-	// genres). Only computed when there are any; the page offers the choice between the two.
+	// The same statistics with the late discoveries counted (ratings, artists and genres).
+	// Only computed when there are any; each section of the page has its own switch.
 	const withLateDiscoveries = lateDiscoveries.length
 		? getAcrossYearsStatistics(years, lateDiscoveries)
 		: undefined;
